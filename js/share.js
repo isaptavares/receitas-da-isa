@@ -61,25 +61,20 @@ async function encodeRecipeForUrl(recipe) {
 }
 
 async function shortenUrl(longUrl) {
-  const target = `https://tinyurl.com/api-create.php?url=${encodeURIComponent(longUrl)}`;
-  const proxies = [
-    `https://corsproxy.io/?${encodeURIComponent(target)}`,
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`
-  ];
-  for (const proxyUrl of proxies) {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 3500);
-      const res = await fetch(proxyUrl, { signal: controller.signal });
-      clearTimeout(timer);
-      if (res.ok) {
-        const short = (await res.text()).trim();
-        if (short.startsWith('https://tinyurl.com/')) {
-          return short;
-        }
+  const isVercelHost = window.location.hostname.includes('vercel.app');
+  const apiUrl = isVercelHost ? '/api/shorten' : 'https://receitas-da-isa.vercel.app/api/shorten';
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(`${apiUrl}?url=${encodeURIComponent(longUrl)}`, { signal: controller.signal });
+    clearTimeout(timer);
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.shortUrl && data.shortUrl.startsWith('http')) {
+        return data.shortUrl;
       }
-    } catch (e) {}
-  }
+    }
+  } catch (e) {}
   return longUrl;
 }
 
