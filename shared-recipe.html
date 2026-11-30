@@ -358,8 +358,14 @@
       if (shareDocId) {
         try {
           const sSnap = await getDoc(doc(db, 'shared_recipes', shareDocId));
-          if (sSnap.exists() && sSnap.data().recipeData) {
-            return sSnap.data().recipeData;
+          if (sSnap.exists()) {
+            const sData = sSnap.data();
+            if (sData.senderName && !senderNameFromUrl) {
+              senderNameFromUrl = sData.senderName.split(' ')[0];
+              const senderLabel = document.getElementById('sender-label');
+              if (senderLabel) senderLabel.textContent = `Enviada por ${senderNameFromUrl}`;
+            }
+            if (sData.recipeData) return sData.recipeData;
           }
         } catch (e) {}
       }

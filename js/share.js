@@ -540,23 +540,34 @@ export async function openShareModal(recipeId, recipeTitle, recipeImage) {
   const baseUrl = getShareBaseUrl();
   const user = getUser();
   const uidParam = user?.uid ? `&u=${encodeURIComponent(user.uid)}` : '';
-  const fromParam = user?.displayName ? `&from=${encodeURIComponent(user.displayName.split(' ')[0])}` : '';
 
   const initialUrl = currentShareRecipeId
-    ? `${baseUrl}shared-recipe.html?id=${encodeURIComponent(currentShareRecipeId)}${uidParam}${fromParam}`
+    ? `${baseUrl}shared-recipe.html?id=${encodeURIComponent(currentShareRecipeId)}${uidParam}`
     : `${baseUrl}index.html`;
   linkInput.value = initialUrl;
 
   overlay.classList.add('active');
 
-  // Carrega os dados completos da receita para embutir no link da landing page (#r=...)
+  // Carrega a receita e gera um link curto via Firestore (?s=ID) para caber limpo no WhatsApp
   if (currentShareRecipeId && typeof window.loadRecipe === 'function') {
-    window.loadRecipe(currentShareRecipeId).then(fullRec => {
+    window.loadRecipe(currentShareRecipeId).then(async (fullRec) => {
       if (fullRec && currentShareRecipeId === (recipeId || '')) {
         currentShareFullRecipe = fullRec;
-        const encoded = encodeRecipeForUrl(fullRec);
-        if (encoded) {
-          linkInput.value = `${baseUrl}shared-recipe.html?id=${encodeURIComponent(currentShareRecipeId)}${uidParam}${fromParam}#r=${encoded}`;
+        if (user) {
+          try {
+            const docRef = await addDoc(collection(db, 'shared_recipes'), {
+              isPublicLink: true,
+              senderUid: user.uid,
+              senderName: user.displayName || user.email || '',
+              recipeId: currentShareRecipeId,
+              recipeTitle: currentShareRecipeTitle,
+              recipeData: fullRec,
+              createdAt: serverTimestamp()
+            });
+            if (docRef?.id && currentShareRecipeId === (recipeId || '')) {
+              linkInput.value = `${baseUrl}shared-recipe.html?s=${docRef.id}`;
+            }
+          } catch (e) {}
         }
       }
     }).catch(() => {});
@@ -704,7 +715,7 @@ export async function sendRecipeTo(recipientUid, recipeId, recipeTitle, recipeIm
 
 export function shareToWhatsApp() {
   const recipeUrl = document.getElementById('share-link-input')?.value || window.location.href;
-  const text = encodeURIComponent(`Confira essa receita incrível no Receitas da Isa: "${currentShareRecipeTitle}"! 😋\n${recipeUrl}`);
+  const text = encodeURIComponent(`Receita: ${currentShareRecipeTitle}\n${recipeUrl}`);
   window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
 }
 
@@ -721,8 +732,8 @@ export function sharePDF() {
 export function copyShareLink() {
   const input = document.getElementById('share-link-input');
   if (input) {
-    input.select();
-    navigator.clipboard.writeText(input.value);
+    const textToCopy = `Receita: ${currentShareRecipeTitle}\n${input.value}`;
+    navigator.clipboard.writeText(textToCopy);
     triggerShareToast("🔗 Link copiado para a área de transferência!", 'success');
   }
 }
