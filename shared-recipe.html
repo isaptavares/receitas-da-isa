@@ -337,15 +337,28 @@
     let senderNameFromUrl = '';
     let lastSavedRecipeId = null;
 
-    function decodeRecipeFromUrl(str) {
+    async function decodeRecipeFromUrl(str) {
       if (!str) return null;
       try {
-        let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+        const isCompressed = str.startsWith('z:');
+        const rawStr = isCompressed ? str.slice(2) : str;
+        let b64 = rawStr.replace(/-/g, '+').replace(/_/g, '/');
         while (b64.length % 4) b64 += '=';
         const bin = atob(b64);
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        const jsonStr = new TextDecoder().decode(bytes);
+
+        let jsonStr = '';
+        if (isCompressed && typeof DecompressionStream !== 'undefined') {
+          const ds = new DecompressionStream('deflate-raw');
+          const writer = ds.writable.getWriter();
+          writer.write(bytes);
+          writer.close();
+          const decompressedBuf = await new Response(ds.readable).arrayBuffer();
+          jsonStr = new TextDecoder().decode(decompressedBuf);
+        } else {
+          jsonStr = new TextDecoder().decode(bytes);
+        }
         return JSON.parse(jsonStr);
       } catch (e) {
         console.warn('Falha ao decodificar receita da URL:', e);
@@ -437,7 +450,7 @@
       } else if (params.get('r')) {
         hashPayload = params.get('r');
       }
-      const urlRecipe = decodeRecipeFromUrl(hashPayload);
+      const urlRecipe = await decodeRecipeFromUrl(hashPayload);
 
       // B. Tenta carregar também do Firestore ou arquivos estáticos para ter a foto completa caso tenha sido omitida da URL
       let remoteRecipe = null;

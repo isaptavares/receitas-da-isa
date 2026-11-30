@@ -11,7 +11,7 @@ let currentShareRecipeTitle = '';
 let currentShareRecipeImage = '';
 let currentShareFullRecipe = null;
 
-function encodeRecipeForUrl(recipe) {
+async function encodeRecipeForUrl(recipe) {
   if (!recipe) return '';
   try {
     const img = (recipe.image || recipe.imageUrl || '');
@@ -35,14 +35,52 @@ function encodeRecipeForUrl(recipe) {
       steps: recipe.steps || []
     };
     const jsonStr = JSON.stringify(compact);
-    const bytes = new TextEncoder().encode(jsonStr);
+    const rawBytes = new TextEncoder().encode(jsonStr);
+
+    if (typeof CompressionStream !== 'undefined') {
+      try {
+        const cs = new CompressionStream('deflate-raw');
+        const writer = cs.writable.getWriter();
+        writer.write(rawBytes);
+        writer.close();
+        const compressedBuf = await new Response(cs.readable).arrayBuffer();
+        const compBytes = new Uint8Array(compressedBuf);
+        let bin = '';
+        compBytes.forEach(b => bin += String.fromCharCode(b));
+        return 'z:' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      } catch (compErr) {}
+    }
+
     let bin = '';
-    bytes.forEach(b => bin += String.fromCharCode(b));
+    rawBytes.forEach(b => bin += String.fromCharCode(b));
     return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   } catch (e) {
     console.warn('Erro ao codificar receita para URL:', e);
     return '';
   }
+}
+
+async function shortenUrl(longUrl) {
+  const target = `https://tinyurl.com/api-create.php?url=${encodeURIComponent(longUrl)}`;
+  const proxies = [
+    `https://corsproxy.io/?${encodeURIComponent(target)}`,
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`
+  ];
+  for (const proxyUrl of proxies) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3500);
+      const res = await fetch(proxyUrl, { signal: controller.signal });
+      clearTimeout(timer);
+      if (res.ok) {
+        const short = (await res.text()).trim();
+        if (short.startsWith('https://tinyurl.com/')) {
+          return short;
+        }
+      }
+    } catch (e) {}
+  }
+  return longUrl;
 }
 
 function getShareBaseUrl() {
@@ -539,35 +577,30 @@ export async function openShareModal(recipeId, recipeTitle, recipeImage) {
 
   const baseUrl = getShareBaseUrl();
   const user = getUser();
-  const uidParam = user?.uid ? `&u=${encodeURIComponent(user.uid)}` : '';
+  const fromParam = user?.displayName ? `&from=${encodeURIComponent(user.displayName.split(' ')[0])}` : '';
 
   const initialUrl = currentShareRecipeId
-    ? `${baseUrl}shared-recipe.html?id=${encodeURIComponent(currentShareRecipeId)}${uidParam}`
+    ? `${baseUrl}shared-recipe.html?id=${encodeURIComponent(currentShareRecipeId)}${fromParam}`
     : `${baseUrl}index.html`;
   linkInput.value = initialUrl;
 
   overlay.classList.add('active');
 
-  // Carrega a receita e gera um link curto via Firestore (?s=ID) para caber limpo no WhatsApp
+  // Carrega os dados da receita, compacta no link (funciona mesmo sem login!) e encurta via TinyURL
   if (currentShareRecipeId && typeof window.loadRecipe === 'function') {
     window.loadRecipe(currentShareRecipeId).then(async (fullRec) => {
       if (fullRec && currentShareRecipeId === (recipeId || '')) {
         currentShareFullRecipe = fullRec;
-        if (user) {
-          try {
-            const docRef = await addDoc(collection(db, 'shared_recipes'), {
-              isPublicLink: true,
-              senderUid: user.uid,
-              senderName: user.displayName || user.email || '',
-              recipeId: currentShareRecipeId,
-              recipeTitle: currentShareRecipeTitle,
-              recipeData: fullRec,
-              createdAt: serverTimestamp()
-            });
-            if (docRef?.id && currentShareRecipeId === (recipeId || '')) {
-              linkInput.value = `${baseUrl}shared-recipe.html?s=${docRef.id}`;
-            }
-          } catch (e) {}
+        const encoded = await encodeRecipeForUrl(fullRec);
+        const fullShareUrl = encoded
+          ? `${baseUrl}shared-recipe.html?id=${encodeURIComponent(currentShareRecipeId)}${fromParam}&r=${encoded}`
+          : initialUrl;
+
+        // Só encurta se não for localhost (TinyURL é para links públicos)
+        const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        const finalUrl = isLocal ? fullShareUrl : await shortenUrl(fullShareUrl);
+        if (currentShareRecipeId === (recipeId || '')) {
+          linkInput.value = finalUrl;
         }
       }
     }).catch(() => {});
@@ -963,7 +996,7 @@ export async function openSharedRecipe(recipeId, shareDocId, senderUid = '', sen
     }
   } catch (e) {}
   const sharedItem = sharedRecipesList.find(i => i.id === shareDocId || i.recipeId === recipeId);
-  const encoded = sharedItem?.recipeData ? encodeRecipeForUrl(sharedItem.recipeData) : '';
+  const encoded = sharedItem?.recipeData ? await encodeRecipeForUrl(sharedItem.recipeData) : '';
   const hashPart = encoded ? `#r=${encoded}` : '';
   window.location.href = `shared-recipe.html?id=${encodeURIComponent(recipeId)}&u=${encodeURIComponent(senderUid || sharedItem?.senderUid || '')}&s=${encodeURIComponent(shareDocId || '')}&from=${encodeURIComponent(senderName || sharedItem?.senderName || '')}${hashPart}`;
 }
