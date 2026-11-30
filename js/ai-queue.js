@@ -242,7 +242,7 @@ function showQueueReadyBanner(job) {
       <div style="font-size:13px; font-weight:800; color:#ffbf00;">Receita pronta da Lista de Espera!</div>
       <div style="font-size:13px; font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${job.recipeTitle || job.label}</div>
     </div>
-    <a href="${prefix}recipe.html?id=${encodeURIComponent(job.savedId)}" style="background:#ffbf00; color:#14110d; text-decoration:none; padding:8px 14px; border-radius:999px; font-size:12px; font-weight:800; white-space:nowrap; flex-shrink:0;">Ver →</a>
+    <a href="${prefix}recipe.html?id=${encodeURIComponent(job.savedId)}" onclick="event.preventDefault(); window.__openAndClearAiQueueJob('${job.id}', '${prefix}recipe.html?id=${encodeURIComponent(job.savedId)}')" style="background:#ffbf00; color:#14110d; text-decoration:none; padding:8px 14px; border-radius:999px; font-size:12px; font-weight:800; white-space:nowrap; flex-shrink:0;">Ver →</a>
   `;
   document.body.appendChild(banner);
   setTimeout(() => {
@@ -322,7 +322,7 @@ function renderQueueModalList(jobs, container) {
 
     const actionBtn =
       j.status === 'done' && j.savedId
-        ? `<a href="${prefix}recipe.html?id=${encodeURIComponent(j.savedId)}" style="background:#ffbf00; color:#14110d; text-decoration:none; padding:6px 12px; border-radius:999px; font-size:12px; font-weight:800;">Abrir</a>`
+        ? `<a href="${prefix}recipe.html?id=${encodeURIComponent(j.savedId)}" onclick="event.preventDefault(); window.__openAndClearAiQueueJob('${j.id}', '${prefix}recipe.html?id=${encodeURIComponent(j.savedId)}')" style="background:#ffbf00; color:#14110d; text-decoration:none; padding:6px 12px; border-radius:999px; font-size:12px; font-weight:800;">Abrir</a>`
         : (j.status === 'pending' || j.status === 'failed')
           ? `<button type="button" onclick="window.__retryAiQueueJob('${j.id}')" style="background:#f7f4ee; color:#14110d; border:1px solid #ece5d9; padding:6px 12px; border-radius:999px; font-size:12px; font-weight:700; cursor:pointer;">Tentar agora</button>`
           : '';
@@ -385,10 +385,30 @@ window.__removeAiQueueJob = async (id) => {
   await renderQueueWidget();
 };
 
-export function startAiQueueWorker() {
+window.__openAndClearAiQueueJob = async (id, targetUrl) => {
+  try {
+    await deleteJob(id);
+    await renderQueueWidget();
+  } catch (e) {}
+  window.location.href = targetUrl;
+};
+
+async function clearViewedRecipeFromQueue() {
+  if (!window.location.pathname.includes('recipe.html')) return;
+  const viewedId = new URLSearchParams(window.location.search).get('id');
+  if (!viewedId) return;
+  const jobs = await getAllJobs();
+  const matched = jobs.filter(j => j.status === 'done' && j.savedId === viewedId);
+  for (const job of matched) {
+    await deleteJob(job.id);
+  }
+}
+
+export async function startAiQueueWorker() {
   if (workerStarted) return;
   workerStarted = true;
 
+  await clearViewedRecipeFromQueue();
   renderQueueWidget();
   processQueue(false);
 

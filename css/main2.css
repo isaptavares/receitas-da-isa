@@ -458,6 +458,43 @@ ul {
 }
 
 @media (max-width: 768px) {
+  html,
+  body {
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
+
+  /* Loading overlay (Mobile only) */
+  .loading-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    padding: 24px 20px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+
+  .loading-overlay .loading-spinner {
+    width: 48px !important;
+    height: 48px !important;
+    margin-bottom: 18px !important;
+  }
+
+  .loading-overlay .loading-text {
+    font-size: 20px !important;
+    line-height: 1.3 !important;
+    max-width: 100% !important;
+    word-break: break-word !important;
+  }
+
+  .loading-overlay .loading-subtext {
+    font-size: 14px !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
   .add-recipe-menu-container {
     right: 1.2rem;
     bottom: 2rem;
@@ -1397,6 +1434,43 @@ ul {
 }
 
 @media (max-width: 768px) {
+  html,
+  body {
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
+
+  /* Loading overlay (Mobile only) */
+  .loading-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    padding: 24px 20px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+
+  .loading-overlay .loading-spinner {
+    width: 48px !important;
+    height: 48px !important;
+    margin-bottom: 18px !important;
+  }
+
+  .loading-overlay .loading-text {
+    font-size: 20px !important;
+    line-height: 1.3 !important;
+    max-width: 100% !important;
+    word-break: break-word !important;
+  }
+
+  .loading-overlay .loading-subtext {
+    font-size: 14px !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
   .recipe-hero {
     height: auto;
     min-height: 550px;
@@ -3002,6 +3076,43 @@ footer {
    MOBILE RESPONSIVENESS
    ============================================= */
 @media (max-width: 768px) {
+  html,
+  body {
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
+
+  /* Loading overlay (Mobile only) */
+  .loading-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    padding: 24px 20px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+
+  .loading-overlay .loading-spinner {
+    width: 48px !important;
+    height: 48px !important;
+    margin-bottom: 18px !important;
+  }
+
+  .loading-overlay .loading-text {
+    font-size: 20px !important;
+    line-height: 1.3 !important;
+    max-width: 100% !important;
+    word-break: break-word !important;
+  }
+
+  .loading-overlay .loading-subtext {
+    font-size: 14px !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
 
   /* Site Footer */
   .site-footer {
