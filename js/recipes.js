@@ -365,7 +365,7 @@ export function renderRecipeCard(recipe, { featured = false, targetPage = 'recip
              style="display:flex; flex-direction:column; cursor:pointer; text-decoration:none; border-radius:20px; overflow:visible; background:transparent; border:none; box-shadow:none;">
 
       <div style="position:relative; border-radius:18px; overflow:hidden; aspect-ratio:1/1; background:repeating-linear-gradient(135deg,#f0ebe0 0 14px,#e8e0d0 14px 28px); display:flex; align-items:center; justify-content:center; flex-shrink:0; ${imageOutline}">
-        <img src="${(recipe.image && (recipe.image.startsWith('http') || recipe.image.startsWith('data:') || recipe.image.startsWith('blob:'))) ? recipe.image : imagePrefix + (recipe.image || 'images/placeholder_recipe.png')}" alt="${recipe.title || ''}" loading="lazy" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:1; border-radius:18px;">
+        <img src="${(recipe.image && (recipe.image.startsWith('http') || recipe.image.startsWith('data:') || recipe.image.startsWith('blob:'))) ? recipe.image : imagePrefix + (recipe.image || 'images/placeholder_recipe.png')}" alt="${recipe.title || ''}" decoding="async" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:1; border-radius:18px;">
         ${checkboxHtml}
         
         <!-- Action buttons top-right -->

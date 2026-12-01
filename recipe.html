@@ -467,7 +467,7 @@
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
   <script type="module" src="js/auth.js"></script>
-  <script type="module" src="js/recipes.js?v=33"></script>
+  <script type="module" src="js/recipes.js?v=34"></script>
   <style>
     .idv-step-item {
       display: flex;
@@ -493,6 +493,20 @@
     .idv-step-item.completed p {
       color: #6b6459 !important;
       text-decoration: line-through;
+    }
+    @media (min-width: 769px) {
+      .recipe-hero {
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+      }
+      .recipe-hero-right {
+        padding-bottom: 24px !important;
+      }
+      .recipe-nutrition-card {
+        bottom: 44px !important;
+        left: -16px !important;
+      }
     }
   </style>
   <script type="module">

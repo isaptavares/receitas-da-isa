@@ -502,7 +502,7 @@
   </div>
 
   <script type="module" src="js/auth.js"></script>
-  <script type="module" src="js/recipes.js?v=33"></script>
+  <script type="module" src="js/recipes.js?v=34"></script>
   <script type="module">
     let allRecipes = [];
     let plannerRecipes = [];
@@ -1281,7 +1281,7 @@
         return `
           <div style="display:flex; align-items:center; gap:14px; padding:12px 14px; border-radius:16px; cursor:pointer; border:2px solid ${isSelected ? '#ffbf00' : '#f0ebe3'}; background:${isSelected ? '#fff8e1' : '#fff'}; transition:all 0.15s;" onclick="selectPickerRecipe('${r.id}')">
             <div style="width:46px; height:46px; border-radius:12px; overflow:hidden; background:#f7f4ee; flex-shrink:0;">
-              <img src="${r.image || 'images/placeholder_recipe.png'}" alt="${r.title}" style="width:100%; height:100%; object-fit:cover;" loading="lazy">
+              <img src="${r.image || 'images/placeholder_recipe.png'}" alt="${r.title}" style="width:100%; height:100%; object-fit:cover;" decoding="async">
             </div>
             <div style="flex:1; min-width:0;">
               <div style="font-size:14px; font-weight:800; color:#14110d; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${r.title}</div>

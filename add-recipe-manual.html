@@ -59,6 +59,269 @@
       max-width: 450px;
       line-height: 1.5;
     }
+
+    @media (max-width: 768px) {
+      /* Prevenir overflow horizontal e ajustar padding das seções no mobile */
+      body > section,
+      #recipe-form > section {
+        padding: 24px 14px 0 !important;
+        box-sizing: border-box !important;
+      }
+
+      #recipe-form > section > div[style*="border:2px solid #f0ebe3"] {
+        padding: 18px 14px !important;
+        border-radius: 20px !important;
+        box-sizing: border-box !important;
+      }
+
+      /* Navbar e título */
+      #navbar.navbar {
+        padding: 12px 14px !important;
+        gap: 10px 8px !important;
+        flex-wrap: wrap !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+      }
+
+      #navbar.navbar .nav-logo {
+        order: 1 !important;
+      }
+
+      #navbar.navbar > div[style*="flex:1"] {
+        display: none !important;
+      }
+
+      #navbar.navbar .mobile-menu-container {
+        order: 2 !important;
+        margin-left: auto !important;
+      }
+
+      #navbar.navbar .add-mode-tabs-wrap {
+        order: 3 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        justify-content: center !important;
+      }
+
+      #navbar.navbar .desktop-search-container {
+        display: none !important;
+      }
+
+      #navbar.navbar .add-mode-tabs {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        justify-content: space-between !important;
+        padding: 4px !important;
+        gap: 4px !important;
+        overflow: hidden !important;
+      }
+
+      #navbar.navbar .add-mode-tabs a {
+        flex: 1 1 0% !important;
+        min-width: 0 !important;
+        text-align: center !important;
+        padding: 8px 4px !important;
+        font-size: 12px !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+
+      .toast-container {
+        left: 14px !important;
+        right: 14px !important;
+        transform: none !important;
+        max-width: calc(100vw - 28px) !important;
+        box-sizing: border-box !important;
+      }
+
+      h1.form-title {
+        font-size: 32px !important;
+        line-height: 1.08 !important;
+      }
+
+      p.form-subtitle {
+        font-size: 14.5px !important;
+        margin-top: 12px !important;
+      }
+
+      /* Cabeçalhos das seções 1 e 2 ("Informações opcionais" + badge "Autopreenchível") */
+      #recipe-form > section > div:first-child {
+        flex-wrap: wrap !important;
+        gap: 8px 10px !important;
+      }
+
+      #recipe-form > section > div:first-child h2 {
+        font-size: 20px !important;
+      }
+
+      /* Inputs globais dentro do formulário */
+      #recipe-form input,
+      #recipe-form textarea,
+      #recipe-form select {
+        box-sizing: border-box !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+      }
+
+      #recipe-title {
+        padding: 12px 14px !important;
+        font-size: 15px !important;
+      }
+
+      /* Cabeçalho e linhas de Ingredientes */
+      #ingredients-container ~ button[onclick="addIngredientRow()"] {
+        width: 100% !important;
+        padding: 12px 14px !important;
+        font-size: 13.5px !important;
+      }
+
+      div:has(> #ingredients-container) > div[style*="gap:10px; margin-bottom:8px"],
+      #ingredients-container .ingredient-row {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) 34px !important;
+        gap: 6px !important;
+        align-items: center !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+      }
+
+      div:has(> #ingredients-container) > div[style*="gap:10px; margin-bottom:8px"] span {
+        min-width: 0 !important;
+        font-size: 10px !important;
+        line-height: 1.2 !important;
+      }
+
+      #ingredients-container .ingredient-row .ing-item,
+      #ingredients-container .ingredient-row .ing-amount {
+        width: 100% !important;
+        min-width: 0 !important;
+        padding: 11px 10px !important;
+        font-size: 13.5px !important;
+        border-radius: 12px !important;
+      }
+
+      #ingredients-container .ingredient-row button {
+        width: 34px !important;
+        height: 34px !important;
+        font-size: 14px !important;
+        border-radius: 10px !important;
+      }
+
+      /* Modo de preparo */
+      div:has(> #steps-line-numbers) {
+        padding: 12px !important;
+      }
+
+      #steps-line-numbers {
+        width: 28px !important;
+        min-width: 28px !important;
+        max-width: 28px !important;
+        padding-right: 6px !important;
+        font-size: 14px !important;
+      }
+
+      #recipe-steps {
+        width: 100% !important;
+        min-width: 0 !important;
+        font-size: 14px !important;
+      }
+
+      /* Grids de informações opcionais e nutrição */
+      .add-recipe-grid,
+      div[style*="grid-template-columns:repeat(4,1fr)"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+      }
+
+      .add-recipe-grid > div,
+      div[style*="grid-template-columns:repeat(4,1fr)"] > div {
+        min-width: 0 !important;
+      }
+
+      .add-recipe-grid input,
+      .add-recipe-grid button,
+      div[style*="grid-template-columns:repeat(4,1fr)"] input {
+        padding: 11px 12px !important;
+        font-size: 13.5px !important;
+        width: 100% !important;
+      }
+
+      /* Categorias e Tags em chips compactos */
+      label:has(> input[name="recipe-category"]),
+      label:has(> input[name="recipe-tag"]) {
+        padding: 8px 12px !important;
+        font-size: 12.5px !important;
+      }
+
+      /* Imagem de capa e prévia */
+      .cover-image-grid {
+        grid-template-columns: 1fr !important;
+        gap: 14px !important;
+        align-items: stretch !important;
+      }
+
+      .cover-image-grid > div:first-child {
+        min-width: 0 !important;
+        width: 100% !important;
+      }
+
+      .cover-image-grid .cover-upload-box {
+        padding: 18px 14px !important;
+      }
+
+      .cover-image-grid .cover-url-row {
+        gap: 8px !important;
+      }
+
+      .cover-image-grid #recipe-image-url {
+        padding: 12px !important;
+        font-size: 13.5px !important;
+      }
+
+      .cover-image-grid .cover-url-btn {
+        padding: 0 14px !important;
+        font-size: 13px !important;
+      }
+
+      .cover-image-grid .cover-url-tip {
+        display: block !important;
+        line-height: 1.4 !important;
+      }
+
+      #image-preview-container {
+        width: 132px !important;
+        height: 132px !important;
+        min-height: 132px !important;
+        max-height: 132px !important;
+        aspect-ratio: 1 / 1 !important;
+        border-radius: 16px !important;
+        margin: 2px auto 0 !important;
+      }
+
+      /* Rodapé de ação (Cancelar / Salvar receita) */
+      #recipe-form > section:last-of-type > div {
+        padding: 16px 14px !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+      }
+
+      #recipe-form > section:last-of-type > div > div {
+        width: 100% !important;
+      }
+
+      #recipe-form > section:last-of-type > div > div a,
+      #recipe-form > section:last-of-type > div > div button {
+        flex: 1 !important;
+        text-align: center !important;
+        padding: 12px 14px !important;
+        font-size: 14px !important;
+      }
+    }
   </style>
 </head>
 
@@ -79,8 +342,8 @@
       </div>
     </a>
     <div style="flex:1"></div>
-    <div style="display:flex; align-items:center; gap:16px; min-width:0; flex-shrink:1">
-      <div style="display:flex; align-items:center; gap:8px; background:#f7f4ee; padding:6px; border-radius:999px;">
+    <div class="add-mode-tabs-wrap" style="display:flex; align-items:center; gap:16px; min-width:0; flex-shrink:1">
+      <div class="add-mode-tabs" style="display:flex; align-items:center; gap:8px; background:#f7f4ee; padding:6px; border-radius:999px;">
         <a href="add-recipe-manual.html"
           style="padding:10px 18px; border-radius:999px; font-size:14px; font-weight:700; text-decoration:none; transition:all 0.2s; background:#fff; color:#14110d; box-shadow:0 4px 12px rgba(0,0,0,0.06); white-space:nowrap">Manualmente</a>
         <a href="add-recipe-link.html"
@@ -446,9 +709,9 @@
           <label
             style="display:block; font-size:13px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; color:#6b6459; margin-bottom:12px">Imagem
             de capa</label>
-          <div style="display:grid; grid-template-columns:minmax(0,1fr) 200px; gap:18px; align-items:stretch">
+          <div class="cover-image-grid" style="display:grid; grid-template-columns:minmax(0,1fr) 200px; gap:18px; align-items:stretch">
             <div style="display:flex; flex-direction:column; gap:14px">
-              <div onclick="document.getElementById('recipe-image').click()"
+              <div class="cover-upload-box" onclick="document.getElementById('recipe-image').click()"
                 style="border:2px dashed #e5ded2; border-radius:20px; padding:26px; text-align:center; background:#fffdf6; cursor:pointer">
                 <div
                   style="width:46px; height:46px; border-radius:14px; background:#ffbf00; margin:0 auto 14px; display:flex; align-items:center; justify-content:center">
@@ -468,17 +731,17 @@
                 <span style="flex:1; height:1px; background:#f0ebe3"></span>
               </div>
               <div style="display:flex; flex-direction:column; gap:6px">
-                <div style="display:flex; gap:10px">
+                <div class="cover-url-row" style="display:flex; gap:10px">
                   <input type="text" id="recipe-image-url" placeholder="https://…/foto-da-receita.jpg"
                     style="flex:1; min-width:0; border:2px solid #ece5d9; border-radius:14px; padding:15px 16px; font-size:15px; font-weight:600; outline:none; background:#fff; color:#14110d; transition:border-color 0.2s;"
                     onfocus="this.style.borderColor='#ffbf00'" onblur="this.style.borderColor='#ece5d9'"
                     oninput="handleImageUrlChange(event)" onchange="handleImageUrlChange(event)" />
-                  <button type="button" onclick="applyImageUrl()"
+                  <button type="button" class="cover-url-btn" onclick="applyImageUrl()"
                     style="background:#14110d; color:#fff; border:none; border-radius:14px; padding:0 22px; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; flex-shrink:0; transition:background 0.2s, transform 0.1s;"
                     onmouseover="this.style.background='#2d2822'" onmouseout="this.style.background='#14110d'">Usar
                     URL</button>
                 </div>
-                <div
+                <div class="cover-url-tip"
                   style="font-size:12px; color:#8c8273; font-weight:600; padding-left:4px; display:flex; align-items:center; gap:5px">
                   <span>💡</span> Clique com o botão direito na imagem na web e escolha <strong>"Copiar endereço da
                     imagem"</strong>.
