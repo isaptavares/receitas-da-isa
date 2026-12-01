@@ -2340,7 +2340,7 @@ if (document.readyState === 'loading') {
         const res = await fetch('data/index.json?v=' + Date.now());
         if (!res.ok) return;
         const data = await res.json();
-        const recipes = data.recipes || [];
+        const recipes = (data.recipes || []).slice().sort((a, b) => (Date.parse(b.createdAt || 0) || 0) - (Date.parse(a.createdAt || 0) || 0));
         if (typeof window.renderRecipeCard === 'function') {
           grid.innerHTML = recipes.map(r => window.renderRecipeCard(r)).join('');
         } else {

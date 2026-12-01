@@ -216,8 +216,22 @@ export async function loadIndex(pathPrefix = '') {
   localUserRecipes.forEach(r => recipeMap.set(r.id, { ...recipeMap.get(r.id), ...r }));
   userRecipes.forEach(r => recipeMap.set(r.id, { ...recipeMap.get(r.id), ...r }));
 
+  const getRecipeTimestamp = (r) => {
+    const val = r?.createdAt || r?.updatedAt;
+    if (!val) return 0;
+    if (typeof val === 'number') return val;
+    if (typeof val === 'object') {
+      if (typeof val.toMillis === 'function') return val.toMillis();
+      if (typeof val.seconds === 'number') return val.seconds * 1000;
+    }
+    const parsed = Date.parse(val);
+    return isNaN(parsed) ? 0 : parsed;
+  };
+
   const deletedStatic = JSON.parse(localStorage.getItem('receitas_isa_deleted_static')) || [];
-  const mergedRecipes = Array.from(recipeMap.values()).filter(r => !deletedStatic.includes(r.id) && !deletedStatic.includes(r.firestoreId));
+  const mergedRecipes = Array.from(recipeMap.values())
+    .filter(r => !deletedStatic.includes(r.id) && !deletedStatic.includes(r.firestoreId))
+    .sort((a, b) => getRecipeTimestamp(b) - getRecipeTimestamp(a));
   index.recipes = mergedRecipes;
   index.totalRecipes = mergedRecipes.length;
 
