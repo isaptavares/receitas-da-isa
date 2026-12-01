@@ -221,6 +221,12 @@ export async function loadIndex(pathPrefix = '') {
   index.recipes = mergedRecipes;
   index.totalRecipes = mergedRecipes.length;
 
+  window.__recipesCache = window.__recipesCache || new Map();
+  mergedRecipes.forEach(r => {
+    if (r.id) window.__recipesCache.set(r.id, r);
+    if (r.firestoreId) window.__recipesCache.set(r.firestoreId, r);
+  });
+
   return index;
 }
 
@@ -259,13 +265,23 @@ export async function loadRecipe(id) {
     }
   } catch (e) { }
 
+  let finalRecipe = null;
   if (userRecipeData && staticData) {
     // Mescla dados salvos do usuário por cima da receita base estática
-    return { ...staticData, ...userRecipeData };
+    finalRecipe = { ...staticData, ...userRecipeData };
+  } else if (userRecipeData) {
+    finalRecipe = userRecipeData;
+  } else if (staticData) {
+    finalRecipe = staticData;
   }
 
-  if (userRecipeData) return userRecipeData;
-  if (staticData) return staticData;
+  if (finalRecipe) {
+    window.__recipesCache = window.__recipesCache || new Map();
+    window.__recipesCache.set(id, finalRecipe);
+    if (finalRecipe.id) window.__recipesCache.set(finalRecipe.id, finalRecipe);
+    if (finalRecipe.firestoreId) window.__recipesCache.set(finalRecipe.firestoreId, finalRecipe);
+    return finalRecipe;
+  }
 
   throw new Error(`Receita "${id}" não encontrada.`);
 }

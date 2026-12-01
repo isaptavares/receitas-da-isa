@@ -349,13 +349,18 @@
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
 
         let jsonStr = '';
-        if (isCompressed && typeof DecompressionStream !== 'undefined') {
-          const ds = new DecompressionStream('deflate-raw');
-          const writer = ds.writable.getWriter();
-          writer.write(bytes);
-          writer.close();
-          const decompressedBuf = await new Response(ds.readable).arrayBuffer();
-          jsonStr = new TextDecoder().decode(decompressedBuf);
+        if (isCompressed) {
+          if (typeof DecompressionStream !== 'undefined') {
+            const ds = new DecompressionStream('deflate-raw');
+            const writer = ds.writable.getWriter();
+            writer.write(bytes);
+            writer.close();
+            const decompressedBuf = await new Response(ds.readable).arrayBuffer();
+            jsonStr = new TextDecoder().decode(decompressedBuf);
+          } else {
+            const pako = await import('https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.esm.mjs');
+            jsonStr = pako.inflateRaw(bytes, { to: 'string' });
+          }
         } else {
           jsonStr = new TextDecoder().decode(bytes);
         }
@@ -452,18 +457,34 @@
       }
       const urlRecipe = await decodeRecipeFromUrl(hashPayload);
 
-      // B. Tenta carregar também do Firestore ou arquivos estáticos para ter a foto completa caso tenha sido omitida da URL
-      let remoteRecipe = null;
-      if (id && window.loadRecipe) {
-        try {
-          remoteRecipe = await window.loadRecipe(id);
-        } catch (e) {}
+      // Se a URL já trouxe a receita completa com foto, renderiza imediatamente para visitantes sem conta
+      const hasUrlContent = urlRecipe && urlRecipe.title && ((urlRecipe.ingredients && urlRecipe.ingredients.length) || (urlRecipe.steps && urlRecipe.steps.length));
+      if (hasUrlContent && urlRecipe.image) {
+        return urlRecipe;
       }
-      if (!remoteRecipe && (id || senderUid || shareDocId)) {
-        try {
-          await Promise.race([authReady, new Promise(r => setTimeout(r, 1500))]);
-          remoteRecipe = await fetchSharedRecipeFromFirestore(id, senderUid, shareDocId);
-        } catch (e) {}
+
+      // B. Tenta carregar também do Firestore ou arquivos estáticos (com timeout curto se já temos urlRecipe)
+      let remoteRecipe = null;
+      const fetchRemote = async () => {
+        let found = null;
+        if (id && window.loadRecipe) {
+          try {
+            found = await window.loadRecipe(id);
+          } catch (e) {}
+        }
+        if (!found && (id || senderUid || shareDocId)) {
+          try {
+            await Promise.race([authReady, new Promise(r => setTimeout(r, 1500))]);
+            found = await fetchSharedRecipeFromFirestore(id, senderUid, shareDocId);
+          } catch (e) {}
+        }
+        return found;
+      };
+
+      if (hasUrlContent) {
+        remoteRecipe = await Promise.race([fetchRemote(), new Promise(r => setTimeout(() => r(null), 900))]);
+      } else {
+        remoteRecipe = await fetchRemote();
       }
 
       if (urlRecipe && remoteRecipe) {

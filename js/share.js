@@ -66,7 +66,12 @@ async function shortenUrl(longUrl) {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
-    const res = await fetch(`${apiUrl}?url=${encodeURIComponent(longUrl)}`, { signal: controller.signal });
+    const res = await fetch(apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: longUrl }),
+      signal: controller.signal
+    });
     clearTimeout(timer);
     if (res.ok) {
       const data = await res.json();
@@ -572,33 +577,79 @@ export async function openShareModal(recipeId, recipeTitle, recipeImage) {
 
   const baseUrl = getShareBaseUrl();
   const user = getUser();
+  const uParam = user?.uid ? `&u=${encodeURIComponent(user.uid)}` : '';
   const fromParam = user?.displayName ? `&from=${encodeURIComponent(user.displayName.split(' ')[0])}` : '';
 
-  const initialUrl = currentShareRecipeId
-    ? `${baseUrl}shared-recipe.html?id=${encodeURIComponent(currentShareRecipeId)}${fromParam}`
+  const fallbackUrl = currentShareRecipeId
+    ? `${baseUrl}shared-recipe.html?id=${encodeURIComponent(currentShareRecipeId)}${uParam}${fromParam}`
     : `${baseUrl}index.html`;
-  linkInput.value = initialUrl;
+
+  const actionBtns = overlay.querySelectorAll('.share-quick-btn');
+  const setActionsReady = (ready) => {
+    actionBtns.forEach(btn => {
+      if (btn.getAttribute('onclick')?.includes('sharePDF')) return;
+      btn.disabled = !ready;
+      btn.style.opacity = ready ? '1' : '0.55';
+      btn.style.pointerEvents = ready ? 'auto' : 'none';
+    });
+  };
 
   overlay.classList.add('active');
 
-  // Carrega os dados da receita, compacta no link (funciona mesmo sem login!) e encurta via TinyURL
-  if (currentShareRecipeId && typeof window.loadRecipe === 'function') {
-    window.loadRecipe(currentShareRecipeId).then(async (fullRec) => {
-      if (fullRec && currentShareRecipeId === (recipeId || '')) {
+  if (!currentShareRecipeId) {
+    linkInput.value = fallbackUrl;
+    setActionsReady(true);
+  } else {
+    linkInput.value = 'Gerando link completo da receita...';
+    setActionsReady(false);
+
+    const resolveFullRecipe = async () => {
+      if (window.__currentLoadedRecipe && (window.__currentLoadedRecipe.id === currentShareRecipeId || window.__currentLoadedRecipe.firestoreId === currentShareRecipeId)) {
+        return window.__currentLoadedRecipe;
+      }
+      if (window.__recipesCache instanceof Map && window.__recipesCache.has(currentShareRecipeId)) {
+        const cached = window.__recipesCache.get(currentShareRecipeId);
+        if (cached && Array.isArray(cached.steps) && cached.steps.length > 0) {
+          return cached;
+        }
+      }
+      if (typeof window.loadRecipe === 'function') {
+        return await window.loadRecipe(currentShareRecipeId);
+      }
+      return null;
+    };
+
+    resolveFullRecipe().then(async (fullRec) => {
+      if (currentShareRecipeId !== (recipeId || '')) return;
+      if (fullRec) {
         currentShareFullRecipe = fullRec;
         const encoded = await encodeRecipeForUrl(fullRec);
         const fullShareUrl = encoded
-          ? `${baseUrl}shared-recipe.html?id=${encodeURIComponent(currentShareRecipeId)}${fromParam}&r=${encoded}`
-          : initialUrl;
+          ? `${baseUrl}shared-recipe.html?id=${encodeURIComponent(currentShareRecipeId)}${uParam}${fromParam}#r=${encoded}`
+          : fallbackUrl;
 
-        // Só encurta se não for localhost (TinyURL é para links públicos)
-        const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-        const finalUrl = isLocal ? fullShareUrl : await shortenUrl(fullShareUrl);
-        if (currentShareRecipeId === (recipeId || '')) {
-          linkInput.value = finalUrl;
+        // Disponibiliza imediatamente o link auto-contido (funciona sem login!)
+        linkInput.value = fullShareUrl;
+        setActionsReady(true);
+
+        // Encurta em segundo plano (exceto em localhost puro)
+        const isPureLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        if (!isPureLocal && encoded) {
+          const shortUrl = await shortenUrl(fullShareUrl);
+          if (currentShareRecipeId === (recipeId || '') && shortUrl && shortUrl.startsWith('http')) {
+            linkInput.value = shortUrl;
+          }
         }
+      } else {
+        linkInput.value = fallbackUrl;
+        setActionsReady(true);
       }
-    }).catch(() => {});
+    }).catch(() => {
+      if (currentShareRecipeId === (recipeId || '')) {
+        linkInput.value = fallbackUrl;
+        setActionsReady(true);
+      }
+    });
   }
   if (!user) {
     friendsList.innerHTML = `
