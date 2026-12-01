@@ -3,7 +3,7 @@
    ============================================= */
 
 import { getUser, getCloudFavorites, cloudToggleFavorite, getCloudPlanner, cloudUpdatePlanner, cloudRemoveFromPlanner, cloudClearPlanner, authReady } from './auth.js';
-import { getUserRecipes, getUserRecipeById } from './user-recipes.js?v=9';
+import { getUserRecipes, getUserRecipeById } from './user-recipes.js?v=11';
 import { startAiQueueWorker } from './ai-queue.js?v=1';
 
 const FAVORITES_KEY = 'receitas_isa_favorites';
@@ -245,16 +245,27 @@ export async function loadIndex(pathPrefix = '') {
 }
 
 export async function loadRecipe(id) {
-  // Aguarda o Firebase confirmar login (com timeout de 1.5s para não travar a tela)
+  // Inicia o fetch do JSON estático imediatamente em paralelo com a verificação de auth/Firestore
+  const staticPromise = (async () => {
+    try {
+      const res = await fetch(`data/recipes/${id}.json?v=` + Date.now());
+      if (res.ok) return await res.json();
+    } catch (e) { }
+    return null;
+  })();
+
   await waitForAuth();
 
   let userRecipeData = null;
 
-  // 1. Tenta carregar das receitas criadas pelo usuário (Firestore)
+  // 1. Tenta carregar das receitas criadas pelo usuário (Firestore, com timeout para não travar)
   const user = getUser();
   if (user) {
     try {
-      userRecipeData = await getUserRecipeById(id);
+      userRecipeData = await Promise.race([
+        getUserRecipeById(id),
+        new Promise(resolve => setTimeout(() => resolve(null), 3000))
+      ]);
     } catch (e) {
       console.warn("Erro ao buscar receita do usuário no Firestore:", e);
     }
@@ -270,14 +281,8 @@ export async function loadRecipe(id) {
     }
   }
 
-  // 3. Tenta carregar do JSON estático se existir
-  let staticData = null;
-  try {
-    const res = await fetch(`data/recipes/${id}.json?v=` + Date.now());
-    if (res.ok) {
-      staticData = await res.json();
-    }
-  } catch (e) { }
+  // 3. Resultado do JSON estático já iniciado em paralelo
+  const staticData = await staticPromise;
 
   let finalRecipe = null;
   if (userRecipeData && staticData) {

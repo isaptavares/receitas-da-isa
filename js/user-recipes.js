@@ -6,7 +6,7 @@
 import {
   db, storage,
   collection, addDoc, getDocs, deleteDoc, doc, getDoc, updateDoc,
-  query, orderBy, serverTimestamp,
+  query, where, orderBy, serverTimestamp,
   storageRef, uploadBytes, getDownloadURL
 } from './firebase-config.js';
 import { getUser } from './auth.js';
@@ -509,23 +509,29 @@ export async function getUserRecipes() {
 async function findUserRecipeDocRef(id) {
   const user = getUser();
   if (!user) return null;
-  
+
+  const withTimeout = (p, ms = 3000) => Promise.race([
+    p,
+    new Promise((_, rej) => setTimeout(() => rej(new Error('Firestore timeout')), ms))
+  ]);
+
   // 1. Tenta direto pelo ID do documento
   try {
     const directRef = doc(db, 'users', user.uid, 'my_recipes', id);
-    const directSnap = await getDoc(directRef);
-    if (directSnap.exists()) {
+    const directSnap = await withTimeout(getDoc(directRef), 2500);
+    if (directSnap && directSnap.exists()) {
       return { ref: directRef, snap: directSnap };
     }
   } catch (e) {
-    // Segue para busca em lote
+    // Segue para busca por campo id
   }
 
-  // 2. Busca na coleção se id for slug ou data.id
+  // 2. Busca direcionada por campo data.id (evita baixar toda a coleção)
   try {
     const col = collection(db, 'users', user.uid, 'my_recipes');
-    const snapshot = await getDocs(col);
-    const foundDoc = snapshot.docs.find(d => d.id === id || d.data().id === id);
+    const q = query(col, where('id', '==', id));
+    const snapshot = await withTimeout(getDocs(q), 3000);
+    const foundDoc = snapshot?.docs?.[0];
     if (foundDoc) {
       return { ref: doc(db, 'users', user.uid, 'my_recipes', foundDoc.id), snap: foundDoc };
     }
