@@ -31,8 +31,8 @@
       </div>
     </a>
     <div style="flex:1"></div>
-    <div style="display:flex; align-items:center; gap:16px; min-width:0; flex-shrink:1">
-      <div style="display:flex; align-items:center; gap:8px; background:#f7f4ee; padding:6px; border-radius:999px;">
+    <div class="add-mode-tabs-wrap" style="display:flex; align-items:center; gap:16px; min-width:0; flex-shrink:1">
+      <div class="add-mode-tabs" style="display:flex; align-items:center; gap:8px; background:#f7f4ee; padding:6px; border-radius:999px;">
         <a href="add-recipe-manual.html" style="padding:10px 18px; border-radius:999px; font-size:14px; font-weight:700; text-decoration:none; transition:all 0.2s; color:#6b6459; background:transparent; white-space:nowrap">Manualmente</a>
         <a href="add-recipe-link.html" style="padding:10px 18px; border-radius:999px; font-size:14px; font-weight:700; text-decoration:none; transition:all 0.2s; background:#fff; color:#14110d; box-shadow:0 4px 12px rgba(0,0,0,0.06); white-space:nowrap">Por link</a>
         <a href="add-recipe-import.html" style="padding:10px 18px; border-radius:999px; font-size:14px; font-weight:700; text-decoration:none; transition:all 0.2s; color:#6b6459; background:transparent; white-space:nowrap">Importar</a>
@@ -136,6 +136,165 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     .loading-text { font-family: 'Plus Jakarta Sans', Helvetica, sans-serif; font-size: 1.6rem; color: #fff; margin-bottom: 0.6rem; font-weight: 800; }
     .loading-subtext { font-size: 0.95rem; color: #a39a8c; max-width: 450px; line-height: 1.5; }
+
+    @media (max-width: 768px) {
+      #navbar.navbar {
+        padding: 12px 14px !important;
+        gap: 10px 8px !important;
+        flex-wrap: wrap !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+      }
+      #navbar.navbar .nav-logo { order: 1 !important; }
+      #navbar.navbar > div[style*="flex:1"] { display: none !important; }
+      #navbar.navbar .mobile-menu-container { order: 2 !important; margin-left: auto !important; }
+      #navbar.navbar .desktop-search-container { display: none !important; }
+      #navbar.navbar .add-mode-tabs-wrap {
+        order: 3 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        justify-content: center !important;
+      }
+      #navbar.navbar .add-mode-tabs {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        justify-content: space-between !important;
+        padding: 4px !important;
+        gap: 4px !important;
+        overflow: hidden !important;
+      }
+      #navbar.navbar .add-mode-tabs a {
+        flex: 1 1 0% !important;
+        min-width: 0 !important;
+        text-align: center !important;
+        padding: 8px 4px !important;
+        font-size: 12px !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+
+      main#import-card-container > section {
+        padding: 24px 14px 0 !important;
+        box-sizing: border-box !important;
+      }
+      h1.form-title {
+        font-size: 32px !important;
+        line-height: 1.08 !important;
+      }
+      p.form-subtitle {
+        font-size: 14.5px !important;
+        margin-top: 12px !important;
+      }
+      .add-recipe-grid {
+        grid-template-columns: 1fr !important;
+        gap: 14px !important;
+      }
+      .add-recipe-grid > div {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        gap: 6px 8px !important;
+        padding: 16px 14px !important;
+        border-radius: 20px !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+      }
+      /* 1: Icone compacto ao lado do título */
+      .add-recipe-grid > div > div:nth-child(1) {
+        width: 30px !important;
+        height: 30px !important;
+        border-radius: 9px !important;
+        margin-bottom: 0 !important;
+        flex-shrink: 0 !important;
+      }
+      .add-recipe-grid > div > div:nth-child(1) > svg {
+        width: 16px !important;
+        height: 16px !important;
+      }
+      .add-recipe-grid > div > div:nth-child(1) > div {
+        border-left-width: 8px !important;
+        border-top-width: 5px !important;
+        border-bottom-width: 5px !important;
+      }
+      /* 2: Título na mesma linha */
+      .add-recipe-grid > div > h2 {
+        font-size: 16px !important;
+        margin: 0 !important;
+        line-height: 1.2 !important;
+        flex-shrink: 0 !important;
+      }
+      /* 3: Chips de plataformas alinhados à esquerda */
+      .add-recipe-grid > div > div:nth-child(3) {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 4px !important;
+        margin-top: 2px !important;
+        margin-left: 0 !important;
+        width: 100% !important;
+      }
+      .add-recipe-grid > div > div:nth-child(3) > div {
+        padding: 2px 5px !important;
+        gap: 2px !important;
+        height: 22px !important;
+        box-sizing: border-box !important;
+        border-width: 1.5px !important;
+      }
+      .add-recipe-grid > div > div:nth-child(3) > div > span:first-child {
+        transform: scale(0.75);
+        transform-origin: center;
+      }
+      .add-recipe-grid > div > div:nth-child(3) > div span {
+        font-size: 9px !important;
+      }
+      .add-recipe-grid > div > div:nth-child(3) > div img {
+        height: 10px !important;
+      }
+      /* Descrição, label, input e botão ocupam 100% abaixo */
+      .add-recipe-grid > div > p {
+        width: 100% !important;
+        margin: 12px 0 14px !important;
+        font-size: 13.5px !important;
+        line-height: 1.45 !important;
+      }
+      .add-recipe-grid > div > label {
+        width: 100% !important;
+        margin: 0 0 6px !important;
+        font-size: 11px !important;
+      }
+      #youtube-url,
+      #website-url,
+      #process-youtube-btn,
+      #process-website-btn {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        padding: 12px 14px !important;
+        font-size: 14px !important;
+      }
+      #process-youtube-btn,
+      #process-website-btn {
+        margin-top: 10px !important;
+      }
+      main#import-card-container > section:last-of-type {
+        padding-top: 14px !important;
+      }
+      main#import-card-container > section:last-of-type > div > a {
+        width: 100% !important;
+        text-align: center !important;
+        box-sizing: border-box !important;
+        padding: 12px 18px !important;
+        font-size: 14px !important;
+      }
+    }
   </style>
 
   <!-- ===== LOADING OVERLAY ===== -->
@@ -155,7 +314,7 @@
 \n
   <!-- Scripts -->
   <script type="module" src="js/auth.js?v=8"></script>
-  <script type="module" src="js/recipes.js?v=33"></script>
+  <script type="module" src="js/recipes.js?v=34"></script>
   <script type="module">
     import { extractRecipeFromYouTube, extractRecipeFromText, extractRecipeFromFile, saveUserRecipe, extractRecipeFromVercelServer } from './js/user-recipes.js?v=10';
     import { getUser, authReady } from './js/auth.js?v=8';
@@ -163,25 +322,6 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
       initNavbar();
-
-      await authReady;
-      const user = getUser();
-      if (!user) {
-        showToast("🔒 Você precisa estar logado para usar a importação!", 4000);
-        const container = document.getElementById('import-card-container');
-        if (container) {
-          container.innerHTML = `
-            <div style="background: var(--clr-card-bg); border: 1px solid var(--clr-card-border); border-radius: 16px; padding: 2.5rem; text-align: center; color: var(--clr-text-muted); max-width: 500px; margin: 2rem auto;">
-              <span style="font-size: 3rem;">🔒</span>
-              <h3 style="margin-top: 1.5rem; color: var(--clr-text);">Área Restrita</h3>
-              <p style="margin-top: 0.5rem;">Esta funcionalidade requer login ativo para salvar as receitas no banco de dados.</p>
-              <button class="btn btn-primary" style="margin-top: 1.5rem;" onclick="document.getElementById('login-btn').click()">🔑 Fazer Login</button>
-            </div>
-          `;
-        }
-        return;
-      }
-
       setupLinkImports();
     });
 
@@ -231,6 +371,18 @@
         if (!url) {
           showToast("⚠️ Por favor, insira a URL de um vídeo (YouTube, Instagram ou TikTok).");
           return;
+        }
+
+        let user = getUser();
+        if (!user) {
+          showToast("🔑 Faça login com o Google para importar e salvar esta receita!", 4000);
+          if (typeof window.loginWithGoogle === 'function') {
+            await window.loginWithGoogle();
+          } else {
+            document.getElementById('login-btn')?.click();
+          }
+          user = getUser();
+          if (!user) return;
         }
 
         disableControls(true);
@@ -339,6 +491,18 @@
         
         if (!url) return showToast('Cole o link do site primeiro!');
         if (!url.startsWith('http')) return showToast('Link inválido (deve começar com http ou https)');
+
+        let user = getUser();
+        if (!user) {
+          showToast("🔑 Faça login com o Google para importar e salvar esta receita!", 4000);
+          if (typeof window.loginWithGoogle === 'function') {
+            await window.loginWithGoogle();
+          } else {
+            document.getElementById('login-btn')?.click();
+          }
+          user = getUser();
+          if (!user) return;
+        }
 
         addLog(`Iniciando importação de site: ${url}`, "info");
         showLoading("Lendo site de receitas... 🌐", "Extraindo metadados através do servidor...");

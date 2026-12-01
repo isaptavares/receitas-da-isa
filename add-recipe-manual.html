@@ -801,7 +801,7 @@
   \n
   <!-- Scripts -->
   <script type="module" src="js/auth.js"></script>
-  <script type="module" src="js/recipes.js?v=33"></script>
+  <script type="module" src="js/recipes.js?v=34"></script>
   <script type="module">
     import { saveUserRecipe, updateUserRecipe, autocompleteRecipeWithAI, uploadRecipeImage } from './js/user-recipes.js?v=10';
     import { getUser, authReady } from './js/auth.js';
@@ -809,11 +809,6 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
       initNavbar();
-
-      await authReady;
-      if (!getUser()) {
-        showToast("🔒 Faça login para poder salvar suas receitas na sua conta!", 6000);
-      }
 
       // Verifica se está no modo de edição
       const editId = new URLSearchParams(window.location.search).get('edit');
@@ -1347,14 +1342,6 @@
     window.handleFormSubmit = async function (event) {
       event.preventDefault();
 
-      const user = getUser();
-      if (!user) {
-        showToast("🔒 Você precisa estar logado para salvar e cadastrar receitas!");
-        const loginBtn = document.getElementById('login-btn');
-        if (loginBtn) loginBtn.click();
-        return;
-      }
-
       const title = document.getElementById('recipe-title').value.trim();
       const ingredients = getIngredientsList();
       const steps = getStepsList();
@@ -1367,6 +1354,56 @@
         showToast("⚠️ Adicione o modo de preparo.");
         return;
       }
+
+      let user = getUser();
+      if (!user) {
+        // Guarda a receita preenchida antes de pedir login para adicionar ao perfil assim que logar
+        try {
+          const imageFile = document.getElementById('recipe-image')?.files?.[0] || null;
+          const imageUrlInput = document.getElementById('recipe-image-url')?.value.trim() || '';
+          const prepVal = document.getElementById('recipe-preptime')?.value;
+          const servingsVal = document.getElementById('recipe-servings')?.value;
+          const draftRecipe = {
+            title,
+            ingredients,
+            steps,
+            cuisine: document.getElementById('recipe-cuisine')?.value || 'Brasileira',
+            difficulty: document.getElementById('recipe-difficulty')?.value || 'Médio',
+            prepTime: prepVal ? parseInt(prepVal, 10) : 15,
+            cookTime: 15,
+            totalTime: prepVal ? parseInt(prepVal, 10) : 30,
+            servings: servingsVal ? parseInt(servingsVal, 10) : 2,
+            calories: document.getElementById('recipe-calories')?.value.trim() || 300,
+            nutrition: {
+              calories: document.getElementById('recipe-calories')?.value.trim() || 300,
+              carbs: document.getElementById('recipe-carbs')?.value.trim() || '40g',
+              fat: document.getElementById('recipe-fat')?.value.trim() || '10g',
+              protein: document.getElementById('recipe-protein')?.value.trim() || '20g'
+            },
+            categories: getSelectedCategories(),
+            tags: getTagsList(),
+            image: imageUrlInput || 'images/placeholder_recipe.png',
+            imageUrl: imageUrlInput || 'images/placeholder_recipe.png',
+            imageBase64: imageFile ? await getBase64(imageFile).catch(() => null) : null
+          };
+          localStorage.setItem('receitas_isa_pending_recipe', JSON.stringify({
+            mode: 'manual',
+            recipeData: draftRecipe,
+            savedAt: Date.now()
+          }));
+        } catch (e) {}
+
+        showToast("🔑 Faça login com o Google para salvar sua receita no seu perfil!", 4500);
+        if (typeof window.loginWithGoogle === 'function') {
+          await window.loginWithGoogle();
+        } else {
+          document.getElementById('login-btn')?.click();
+        }
+        user = getUser();
+        if (!user) return;
+      }
+
+      try { localStorage.removeItem('receitas_isa_pending_recipe'); } catch (e) {}
 
       // Evita duplo envio (duplo clique ou Enter + clique) enquanto o salvamento está em andamento
       const submitBtn = document.getElementById('submit-recipe-btn');

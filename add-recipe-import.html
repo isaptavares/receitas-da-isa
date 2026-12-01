@@ -25,8 +25,8 @@
       </div>
     </a>
     <div style="flex:1"></div>
-    <div style="display:flex; align-items:center; gap:16px; min-width:0; flex-shrink:1">
-      <div style="display:flex; align-items:center; gap:8px; background:#f7f4ee; padding:6px; border-radius:999px;">
+    <div class="add-mode-tabs-wrap" style="display:flex; align-items:center; gap:16px; min-width:0; flex-shrink:1">
+      <div class="add-mode-tabs" style="display:flex; align-items:center; gap:8px; background:#f7f4ee; padding:6px; border-radius:999px;">
         <a href="add-recipe-manual.html" style="padding:10px 18px; border-radius:999px; font-size:14px; font-weight:700; text-decoration:none; transition:all 0.2s; color:#6b6459; background:transparent; white-space:nowrap">Manualmente</a>
         <a href="add-recipe-link.html" style="padding:10px 18px; border-radius:999px; font-size:14px; font-weight:700; text-decoration:none; transition:all 0.2s; color:#6b6459; background:transparent; white-space:nowrap">Por link</a>
         <a href="add-recipe-import.html" style="padding:10px 18px; border-radius:999px; font-size:14px; font-weight:700; text-decoration:none; transition:all 0.2s; background:#fff; color:#14110d; box-shadow:0 4px 12px rgba(0,0,0,0.06); white-space:nowrap">Importar</a>
@@ -104,6 +104,142 @@
     .loading-text { font-family: 'Plus Jakarta Sans', Helvetica, sans-serif; font-size: 1.6rem; color: #fff; margin-bottom: 0.6rem; font-weight: 800; }
     .loading-subtext { font-size: 0.95rem; color: #a39a8c; max-width: 450px; line-height: 1.5; }
     #process-file-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    @media (max-width: 768px) {
+      #navbar.navbar {
+        padding: 12px 14px !important;
+        gap: 10px 8px !important;
+        flex-wrap: wrap !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+      }
+      #navbar.navbar .nav-logo { order: 1 !important; }
+      #navbar.navbar > div[style*="flex:1"] { display: none !important; }
+      #navbar.navbar .mobile-menu-container { order: 2 !important; margin-left: auto !important; }
+      #navbar.navbar .desktop-search-container { display: none !important; }
+      #navbar.navbar .add-mode-tabs-wrap {
+        order: 3 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        justify-content: center !important;
+      }
+      #navbar.navbar .add-mode-tabs {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        justify-content: space-between !important;
+        padding: 4px !important;
+        gap: 4px !important;
+        overflow: hidden !important;
+      }
+      #navbar.navbar .add-mode-tabs a {
+        flex: 1 1 0% !important;
+        min-width: 0 !important;
+        text-align: center !important;
+        padding: 8px 4px !important;
+        font-size: 12px !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+
+      main#import-card-container > section {
+        padding: 24px 14px 0 !important;
+        box-sizing: border-box !important;
+      }
+      h1.form-title {
+        font-size: 32px !important;
+        line-height: 1.08 !important;
+      }
+      p.form-subtitle {
+        font-size: 14.5px !important;
+        margin-top: 12px !important;
+      }
+      #drop-zone {
+        padding: 22px 16px !important;
+        border-radius: 18px !important;
+        box-sizing: border-box !important;
+      }
+      #drop-zone > div:first-child {
+        width: 44px !important;
+        height: 44px !important;
+        border-radius: 12px !important;
+        margin: 0 auto 12px !important;
+      }
+      #drop-zone > div:first-child > div {
+        width: 13px !important;
+        height: 13px !important;
+      }
+      #drop-zone h2 {
+        font-size: 17px !important;
+        line-height: 1.25 !important;
+      }
+      #drop-zone p {
+        font-size: 13px !important;
+        margin: 6px 0 14px !important;
+      }
+      #drop-zone button {
+        width: 100% !important;
+        padding: 12px 16px !important;
+        font-size: 13.5px !important;
+      }
+      #drop-zone > div:last-of-type {
+        margin-top: 12px !important;
+        font-size: 11px !important;
+        line-height: 1.45 !important;
+      }
+      #files-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+      }
+      .add-recipe-grid {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+        margin-top: 18px !important;
+      }
+      .add-recipe-grid > div {
+        display: grid !important;
+        grid-template-columns: 26px 1fr !important;
+        column-gap: 12px !important;
+        row-gap: 4px !important;
+        align-items: start !important;
+        padding: 14px 16px !important;
+        border-radius: 16px !important;
+      }
+      .add-recipe-grid > div > div:nth-child(1) {
+        grid-row: 1 / 3 !important;
+        width: 26px !important;
+        height: 26px !important;
+        border-radius: 8px !important;
+        font-size: 11.5px !important;
+        margin-bottom: 0 !important;
+        margin-top: 1px !important;
+      }
+      .add-recipe-grid > div > div:nth-child(2) {
+        font-size: 14px !important;
+        line-height: 1.3 !important;
+      }
+      .add-recipe-grid > div > div:nth-child(3) {
+        font-size: 12.5px !important;
+        line-height: 1.45 !important;
+        margin-top: 0 !important;
+      }
+      main#import-card-container > section > div:last-child {
+        width: 100% !important;
+        margin-top: 14px !important;
+        gap: 8px !important;
+      }
+      main#import-card-container > section > div:last-child > a,
+      main#import-card-container > section > div:last-child > button {
+        flex: 1 !important;
+        text-align: center !important;
+        padding: 12px 14px !important;
+        font-size: 13.5px !important;
+      }
+    }
   </style>
 
   <!-- ===== LOADING OVERLAY ===== -->
@@ -123,7 +259,7 @@
 \n
   <!-- Scripts -->
   <script type="module" src="js/auth.js"></script>
-  <script type="module" src="js/recipes.js?v=33"></script>
+  <script type="module" src="js/recipes.js?v=34"></script>
   <script type="module">
     import { extractRecipeFromFile, saveUserRecipe } from './js/user-recipes.js?v=10';
     import { getUser, authReady } from './js/auth.js';
@@ -131,26 +267,6 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
       initNavbar();
-
-      await authReady;
-      const user = getUser();
-      if (!user) {
-        showToast("🔒 Você precisa estar logado para usar a importação!", 4000);
-        // Exibe bloqueio visual na tela
-        const container = document.getElementById('import-card-container');
-        if (container) {
-          container.innerHTML = `
-            <div style="padding: 2.5rem; text-align: center; color: var(--clr-text-muted);">
-              <span style="font-size: 3rem;">🔒</span>
-              <h3 style="margin-top: 1.5rem; color: var(--clr-text);">Área Restrita</h3>
-              <p style="margin-top: 0.5rem;">Esta funcionalidade requer login ativo para salvar as receitas no banco de dados.</p>
-              <button class="btn btn-primary" style="margin-top: 1.5rem;" onclick="document.getElementById('login-btn').click()">🔑 Fazer Login</button>
-            </div>
-          `;
-        }
-        return;
-      }
-
       setupFileUpload();
     });
 
@@ -367,10 +483,16 @@
       processBtn.addEventListener('click', async () => {
         if (selectedFiles.length === 0) return;
 
-        const user = getUser();
+        let user = getUser();
         if (!user) {
-          showToast('🔒 Você precisa estar logado para salvar receitas.');
-          return;
+          showToast('🔑 Faça login com o Google para importar e salvar sua receita!', 4000);
+          if (typeof window.loginWithGoogle === 'function') {
+            await window.loginWithGoogle();
+          } else {
+            document.getElementById('login-btn')?.click();
+          }
+          user = getUser();
+          if (!user) return;
         }
 
         const pagesText = selectedFiles.length > 1 ? ` (${selectedFiles.length} páginas/arquivos)` : '';

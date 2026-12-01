@@ -33,6 +33,29 @@ function initAuth() {
       currentUser = user;
       await fetchUserData(user.uid);
       updateAuthUI(true);
+
+      // Se houver receita criada antes do login e o usuário logar em outra página, salva automaticamente
+      if (!window.location.pathname.includes('add-recipe-manual.html')) {
+        try {
+          const pendingRaw = localStorage.getItem('receitas_isa_pending_recipe');
+          if (pendingRaw) {
+            const pending = JSON.parse(pendingRaw);
+            if (pending && pending.mode === 'manual' && pending.recipeData) {
+              localStorage.removeItem('receitas_isa_pending_recipe');
+              import('./user-recipes.js?v=10').then(async ({ saveUserRecipe }) => {
+                try {
+                  await saveUserRecipe(pending.recipeData);
+                  if (typeof window.showToast === 'function') {
+                    window.showToast(`✨ "${pending.recipeData.title}" foi salva no seu perfil!`, 4000);
+                  }
+                } catch (e) {
+                  console.warn('Erro ao salvar receita pendente:', e);
+                }
+              });
+            }
+          }
+        } catch (e) {}
+      }
     } else {
       currentUser = null;
       userFavorites = [];
@@ -128,11 +151,14 @@ async function handleLogin() {
   try {
     await signInWithPopup(auth, provider);
     if (typeof showToast === 'function') showToast('👋 Bem-vinda de volta, Isa!');
+    return true;
   } catch (err) {
     console.error("Login falhou:", err);
     if (typeof showToast === 'function') showToast('❌ Erro ao entrar');
+    return false;
   }
 }
+window.loginWithGoogle = handleLogin;
 
 async function handleLogout() {
   try {
