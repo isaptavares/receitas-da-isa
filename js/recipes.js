@@ -162,9 +162,9 @@ async function waitForAuth() {
 }
 
 export async function loadIndex(pathPrefix = '') {
-  // Se chamado de dentro da pasta categories/, ajusta o prefixo se necessário
+  // Se chamado de dentro da pasta categories/, tags/ ou difficulties/, ajusta o prefixo
   let prefix = pathPrefix;
-  if (!prefix && window.location.pathname.includes('/categories/')) {
+  if (!prefix && /\/(categories|tags|difficulties)\//.test(window.location.pathname)) {
     prefix = '../';
   }
   const res = await fetch(`${prefix}data/index.json?v=` + Date.now());
@@ -264,7 +264,7 @@ export async function loadRecipe(id) {
     try {
       userRecipeData = await Promise.race([
         getUserRecipeById(id),
-        new Promise(resolve => setTimeout(() => resolve(null), 3000))
+        new Promise(resolve => setTimeout(() => resolve(null), 5000))
       ]);
     } catch (e) {
       console.warn("Erro ao buscar receita do usuário no Firestore:", e);

@@ -2,6 +2,8 @@
    RECEITAS DA ISA — Taxonomy Manager
    ============================================= */
 
+import './recipes.js?v=35';
+
 let allRecipes = [];
 let categoryRecipes = [];
 let activeCuisines = [];
@@ -626,7 +628,7 @@ function renderGrid(recipes) {
   })).join('');
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+function setupTaxonomyEvents() {
   initTaxonomyPage();
 
   const searchInput = document.getElementById('filter-search');
@@ -672,7 +674,13 @@ document.addEventListener('DOMContentLoaded', () => {
       if (window.showToast) showToast('Filtros limpos ✓');
     });
   }
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', setupTaxonomyEvents);
+} else {
+  setupTaxonomyEvents();
+}
 
 window.toggleDropdown = toggleDropdown;
 window.toggleCuisineFilter = toggleCuisineFilter;

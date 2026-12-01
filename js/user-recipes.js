@@ -515,23 +515,21 @@ async function findUserRecipeDocRef(id) {
     new Promise((_, rej) => setTimeout(() => rej(new Error('Firestore timeout')), ms))
   ]);
 
-  // 1. Tenta direto pelo ID do documento
+  // Executa busca direta por docId e busca por campo data.id em paralelo
   try {
     const directRef = doc(db, 'users', user.uid, 'my_recipes', id);
-    const directSnap = await withTimeout(getDoc(directRef), 2500);
+    const col = collection(db, 'users', user.uid, 'my_recipes');
+    const q = query(col, where('id', '==', id));
+
+    const [directSnap, querySnap] = await Promise.all([
+      withTimeout(getDoc(directRef), 3500).catch(() => null),
+      withTimeout(getDocs(q), 3500).catch(() => null)
+    ]);
+
     if (directSnap && directSnap.exists()) {
       return { ref: directRef, snap: directSnap };
     }
-  } catch (e) {
-    // Segue para busca por campo id
-  }
-
-  // 2. Busca direcionada por campo data.id (evita baixar toda a coleção)
-  try {
-    const col = collection(db, 'users', user.uid, 'my_recipes');
-    const q = query(col, where('id', '==', id));
-    const snapshot = await withTimeout(getDocs(q), 3000);
-    const foundDoc = snapshot?.docs?.[0];
+    const foundDoc = querySnap?.docs?.[0];
     if (foundDoc) {
       return { ref: doc(db, 'users', user.uid, 'my_recipes', foundDoc.id), snap: foundDoc };
     }

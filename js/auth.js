@@ -31,8 +31,16 @@ function initAuth() {
   onAuthStateChanged(auth, async (user) => {
     if (user) {
       currentUser = user;
-      await fetchUserData(user.uid);
       updateAuthUI(true);
+
+      if (resolveAuthReady) {
+        resolveAuthReady();
+        resolveAuthReady = null;
+      }
+
+      fetchUserData(user.uid).then(() => {
+        window.dispatchEvent(new CustomEvent('authChange', { detail: { user: currentUser, favorites: userFavorites, planner: userPlanner, schedule: userSchedule } }));
+      });
 
       // Se houver receita criada antes do login e o usuário logar em outra página, salva automaticamente
       if (!window.location.pathname.includes('add-recipe-manual.html')) {
@@ -42,7 +50,7 @@ function initAuth() {
             const pending = JSON.parse(pendingRaw);
             if (pending && pending.mode === 'manual' && pending.recipeData) {
               localStorage.removeItem('receitas_isa_pending_recipe');
-              import('./user-recipes.js?v=10').then(async ({ saveUserRecipe }) => {
+              import('./user-recipes.js?v=11').then(async ({ saveUserRecipe }) => {
                 try {
                   await saveUserRecipe(pending.recipeData);
                   if (typeof window.showToast === 'function') {
@@ -62,15 +70,15 @@ function initAuth() {
       userPlanner = {};
       userSchedule = {};
       updateAuthUI(false);
+
+      if (resolveAuthReady) {
+        resolveAuthReady();
+        resolveAuthReady = null;
+      }
     }
 
     // Notifica outros scripts que o estado mudou
     window.dispatchEvent(new CustomEvent('authChange', { detail: { user: currentUser, favorites: userFavorites, planner: userPlanner, schedule: userSchedule } }));
-
-    if (resolveAuthReady) {
-      resolveAuthReady();
-      resolveAuthReady = null;
-    }
   });
 }
 

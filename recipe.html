@@ -811,7 +811,7 @@
           .trim();
       };
 
-      return globalRecipe.ingredients.map(ing => {
+      return (globalRecipe.ingredients || []).map(ing => {
         if (!ing) return '';
         const isObj = typeof ing === 'object' && ing !== null;
 
