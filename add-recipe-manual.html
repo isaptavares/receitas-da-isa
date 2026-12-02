@@ -832,6 +832,8 @@
           return;
         }
 
+        window.__editingOriginalRecipe = recipe;
+
         // Altera títulos
         const titleEl = document.querySelector('.form-title');
         if (titleEl) titleEl.innerHTML = 'Editar <em>Receita</em>';
@@ -1409,24 +1411,28 @@
       const submitBtn = document.getElementById('submit-recipe-btn');
       submitBtn.disabled = true;
 
-      // 1. Coleta dados opcionais preenchidos
-      const subtitle = null; // Campo removido — a IA gera automaticamente
-      const cuisine = document.getElementById('recipe-cuisine').value || null;
-      const difficulty = document.getElementById('recipe-difficulty').value || null;
+      const editId = new URLSearchParams(window.location.search).get('edit');
+      const isEditMode = Boolean(editId);
+      const orig = isEditMode ? (window.__editingOriginalRecipe || {}) : {};
+
+      // 1. Coleta dados opcionais preenchidos (preservando dados originais na edição)
+      const subtitle = isEditMode ? (orig.subtitle || '') : null;
+      const cuisine = document.getElementById('recipe-cuisine').value || (isEditMode ? (orig.cuisine || 'Brasileira') : null);
+      const difficulty = document.getElementById('recipe-difficulty').value || (isEditMode ? (orig.difficulty || 'Médio') : null);
 
       const prepVal = document.getElementById('recipe-preptime').value;
-      const prepTime = prepVal ? parseInt(prepVal) : null;
-      const cookTime = null;
+      const prepTime = prepVal ? parseInt(prepVal) : (isEditMode ? (orig.prepTime || orig.totalTime || 15) : null);
+      const cookTime = isEditMode ? (orig.cookTime || 0) : null;
 
       const servingsVal = document.getElementById('recipe-servings').value;
-      const servings = servingsVal ? parseInt(servingsVal) : null;
+      const servings = servingsVal ? parseInt(servingsVal) : (isEditMode ? (orig.servings || 2) : null);
 
-      let calories = document.getElementById('recipe-calories').value.trim() || null;
-      let carbs = document.getElementById('recipe-carbs').value.trim() || null;
-      let fat = document.getElementById('recipe-fat').value.trim() || null;
-      let protein = document.getElementById('recipe-protein').value.trim() || null;
+      let calories = document.getElementById('recipe-calories').value.trim() || (isEditMode ? (orig.calories || null) : null);
+      let carbs = document.getElementById('recipe-carbs').value.trim() || (isEditMode ? (orig.nutrition?.carbs || null) : null);
+      let fat = document.getElementById('recipe-fat').value.trim() || (isEditMode ? (orig.nutrition?.fat || null) : null);
+      let protein = document.getElementById('recipe-protein').value.trim() || (isEditMode ? (orig.nutrition?.protein || null) : null);
       
-      const isNotInformed = (val) => val && val.toLowerCase().includes('informado');
+      const isNotInformed = (val) => typeof val === 'string' && val.toLowerCase().includes('informado');
       if (isNotInformed(calories)) calories = null;
       if (isNotInformed(carbs)) carbs = null;
       if (isNotInformed(fat)) fat = null;
@@ -1444,17 +1450,17 @@
         cuisine,
         difficulty,
         prepTime,
-        cookTime: null,
-        totalTime: prepTime,
+        cookTime,
+        totalTime: isEditMode ? (prepVal ? parseInt(prepVal) : (orig.totalTime || prepTime || 15)) : prepTime,
         servings,
         calories,
-        nutrition: (calories || carbs || fat || protein) ? { calories: calories || 300, carbs: carbs || '40g', fat: fat || '10g', protein: protein || '20g' } : null,
-        categories,
-        tags
+        nutrition: (calories || carbs || fat || protein) ? { calories: calories || 300, carbs: carbs || '40g', fat: fat || '10g', protein: protein || '20g' } : (isEditMode ? (orig.nutrition || null) : null),
+        categories: (isEditMode && categories.length === 0 && Array.isArray(orig.categories)) ? orig.categories : categories,
+        tags: (isEditMode && tags.length === 0 && Array.isArray(orig.tags)) ? orig.tags : tags
       };
 
-      // 2. Verifica se precisamos da IA para completar campos vazios
-      const needsAI = !subtitle || !cuisine || !difficulty || !prepTime || !cookTime || !servings || !calories || categories.length === 0 || tags.length === 0;
+      // 2. Verifica se precisamos da IA para completar campos vazios (NUNCA ativa o Gemini ao editar uma receita existente)
+      const needsAI = !isEditMode && (!subtitle || !cuisine || !difficulty || !prepTime || !cookTime || !servings || !calories || categories.length === 0 || tags.length === 0);
 
       let finalRecipe = { ...partialRecipe };
 
@@ -1550,6 +1556,8 @@
           }
         } else if (imageUrlInput) {
           finalImageUrl = imageUrlInput;
+        } else if (isEditMode && orig.image) {
+          finalImageUrl = orig.image;
         }
 
         finalRecipe.image = finalImageUrl;
@@ -1557,7 +1565,6 @@
 
         // 4. Salvar ou Atualizar receita
         let savedId;
-        const editId = new URLSearchParams(window.location.search).get('edit');
         try {
           if (editId) {
             showLoading("Atualizando receita...", "Salvando suas alterações...");
