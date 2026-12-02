@@ -801,9 +801,10 @@
   \n
   <!-- Scripts -->
   <script type="module" src="js/auth.js"></script>
-  <script type="module" src="js/recipes.js?v=34"></script>
+  <script type="module" src="js/recipes.js?v=36"></script>
   <script type="module">
-    import { saveUserRecipe, updateUserRecipe, autocompleteRecipeWithAI, uploadRecipeImage } from './js/user-recipes.js?v=10';
+    import { loadRecipe } from './js/recipes.js?v=36';
+    import { saveUserRecipe, updateUserRecipe, autocompleteRecipeWithAI, uploadRecipeImage } from './js/user-recipes.js?v=12';
     import { getUser, authReady } from './js/auth.js';
     import { enqueueGeminiJob, isGeminiBusyError } from './js/ai-queue.js?v=1';
 
@@ -823,7 +824,7 @@
     async function checkEditMode(editId) {
       try {
         showLoading("Carregando receita...", "Preenchendo dados para edição...");
-        const recipe = window.loadRecipe ? await window.loadRecipe(editId) : null;
+        const recipe = await loadRecipe(editId);
         hideLoading();
 
         if (!recipe) {
@@ -848,7 +849,7 @@
         container.innerHTML = '';
         if (Array.isArray(recipe.ingredients) && recipe.ingredients.length > 0) {
           recipe.ingredients.forEach(ing => {
-            const itemStr = typeof ing === 'string' ? ing : (ing.item || '');
+            const itemStr = typeof ing === 'string' ? ing : (ing.item || ing.name || ing.title || '');
             const amountStr = typeof ing === 'object' && ing.amount ? ing.amount : '';
             addIngredientRow(itemStr, amountStr);
           });
