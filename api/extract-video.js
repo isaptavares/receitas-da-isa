@@ -58,6 +58,7 @@ Retorne APENAS um objeto JSON válido (sem markdown, sem backticks) exatamente n
     "Descrição do primeiro passo...",
     "Descrição do segundo passo..."
   ],
+  "nutritionFromSource": true,
   "nutrition": {
     "calories": "350 kcal",
     "protein": "28g",
@@ -100,7 +101,7 @@ Regras Estritas:
 10. RECEITAS COM MÚLTIPLAS SEÇÕES DE INGREDIENTES (ex: "Para as almôndegas", "Para o risoni e o molho"):
     Se a receita original dividir os ingredientes em partes ou seções, inclua um objeto de cabeçalho com {"isHeader": true, "title": "Nome da Seção"} antes dos ingredientes de cada seção!
     NUNCA some as quantidades de seções diferentes no JSON retornado! Mantenha os ingredientes separados em suas respectivas seções no array "ingredients".
-11. NUNCA retorne "Não informado" na seção de nutrição (nutrition). Se o vídeo/texto informar os valores nutricionais, extraia-os. Caso NÃO sejam informados, você DEVE obrigatoriamente estimar valores nutricionais realistas (calories, protein, carbs, fat) baseando-se nos ingredientes e quantidades.
+11. NUNCA retorne "Não informado" na seção de nutrição (nutrition). Se o vídeo/texto/site JÁ informar os valores nutricionais, extraia-os fielmente para os campos certos (calories, protein, carbs, fat) sem reformular os números e defina "nutritionFromSource": true. Caso NÃO sejam informados no material original, defina "nutritionFromSource": false e estime valores realistas baseando-se nos ingredientes e quantidades.
 `;
 
     let result;

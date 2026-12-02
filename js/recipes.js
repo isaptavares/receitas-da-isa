@@ -3,7 +3,7 @@
    ============================================= */
 
 import { getUser, getCloudFavorites, cloudToggleFavorite, getCloudPlanner, cloudUpdatePlanner, cloudRemoveFromPlanner, cloudClearPlanner, authReady } from './auth.js';
-import { getUserRecipes, getUserRecipeById } from './user-recipes.js?v=11';
+import { getUserRecipes, getUserRecipeById } from './user-recipes.js?v=12';
 import { startAiQueueWorker } from './ai-queue.js?v=1';
 
 const FAVORITES_KEY = 'receitas_isa_favorites';

@@ -11,6 +11,7 @@ import {
 } from './firebase-config.js';
 import { getUser } from './auth.js';
 import { GEMINI_KEY } from './api-key.js';
+import { calculateRecipeNutrition, estimateNutritionFallback as tacoEstimateFallback } from './nutrition-taco.js?v=1';
 
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=${GEMINI_KEY}`;
 
@@ -36,6 +37,7 @@ Retorne APENAS um objeto JSON válido (sem markdown, sem backticks, sem texto ad
     "Descrição detalhada do primeiro passo...",
     "Descrição detalhada do segundo passo..."
   ],
+  "nutritionFromSource": true,
   "nutrition": {
     "calories": "350 kcal",
     "protein": "28g",
@@ -66,7 +68,7 @@ Regras:
    Palavras como "cortada ao meio", "picado", "ralado", "fatiado", "em cubos", "amassado", "derretido", "cozido", "desfiado", "moído", "grelhado", "descascado" NUNCA DEVEM ENTRAR no campo "item" nem no campo "amount".
    Qualquer instrução de preparo (como cortar a cebola em pedaços grandes ou ralar o limão) pertence EXCLUSIVAMENTE aos passos do modo de preparo ("steps").
 - totalTime = prepTime + cookTime
-- NUNCA retorne "Não informado" na seção de nutrição (nutrition). Se o vídeo ou texto original informar os valores nutricionais, extraia-os e use-os. Caso NÃO sejam informados, você DEVE obrigatoriamente estimar valores nutricionais realistas (calories, protein, carbs, fat) baseando-se nos ingredientes e quantidades.`;
+- NUNCA retorne "Não informado" na seção de nutrição (nutrition). Se o vídeo, PDF, site ou texto original JÁ informar os valores nutricionais, extraia-os fielmente para os campos certos (calories, protein, carbs, fat) sem reformular os números e defina "nutritionFromSource": true. Caso NÃO sejam informados no material original, defina "nutritionFromSource": false e CALCULE somando os macronutrientes de cada ingrediente e quantidade pela tabela nutricional (ex: TACO) e DIVIDINDO pelo número de porções (servings) — nunca chute pelo nome do prato.`;
 
 export function sanitizeIngredients(ingredients) {
   if (!Array.isArray(ingredients)) return [];
@@ -116,6 +118,24 @@ export function sanitizeIngredients(ingredients) {
 
 // ---- Gemini AI ----
 
+function hasValidNutrition(nutrition) {
+  if (!nutrition) return false;
+  const cal = parseFloat(String(nutrition.calories || '').replace(/[^\d.,]/g, '').replace(',', '.')) || 0;
+  return cal > 0;
+}
+
+function applyTacoIfNeeded(recipe, minCoverage = 0.5) {
+  if (!recipe || !Array.isArray(recipe.ingredients)) return;
+  if (recipe.nutritionFromSource === true && hasValidNutrition(recipe.nutrition)) {
+    return;
+  }
+  const taco = calculateRecipeNutrition(recipe.ingredients, recipe.servings || 1);
+  if (taco && taco.calories > 0 && taco.coverage >= minCoverage) {
+    recipe.calories = taco.calories;
+    recipe.nutrition = { calories: taco.calories, protein: taco.protein, carbs: taco.carbs, fat: taco.fat };
+  }
+}
+
 export async function extractRecipeFromYouTube(youtubeUrl) {
   let cleanUrl = youtubeUrl;
   let videoId = '';
@@ -139,6 +159,7 @@ export async function extractRecipeFromYouTube(youtubeUrl) {
   if (recipe) {
     if (Array.isArray(recipe.ingredients)) {
       recipe.ingredients = sanitizeIngredients(recipe.ingredients);
+      applyTacoIfNeeded(recipe, 0.5);
     }
     const isPlaceholder = (imgUrl) => !imgUrl || imgUrl.includes('placeholder') || imgUrl.includes('unsplash') || imgUrl.trim() === '';
     const ytThumb = videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : '';
@@ -164,6 +185,7 @@ export async function extractRecipeFromText(text) {
   const recipe = await callGemini(body);
   if (recipe && Array.isArray(recipe.ingredients)) {
     recipe.ingredients = sanitizeIngredients(recipe.ingredients);
+    applyTacoIfNeeded(recipe, 0.5);
   }
   return recipe;
 }
@@ -195,6 +217,7 @@ export async function extractRecipeFromVercelServer(videoUrl) {
 
   if (data.recipe && Array.isArray(data.recipe.ingredients)) {
     data.recipe.ingredients = sanitizeIngredients(data.recipe.ingredients);
+    applyTacoIfNeeded(data.recipe, 0.5);
   }
 
   return data.recipe;
@@ -260,15 +283,42 @@ function getMyRecipesCollection() {
   return collection(db, 'users', user.uid, 'my_recipes');
 }
 
+function ingredientsSignature(ingredients) {
+  if (!Array.isArray(ingredients)) return '';
+  return JSON.stringify(
+    ingredients.map(ing => {
+      if (typeof ing === 'string') return ing.trim().toLowerCase();
+      if (ing && typeof ing === 'object') {
+        return {
+          item: String(ing.item || ing.name || '').trim().toLowerCase(),
+          amount: String(ing.amount || '').trim().toLowerCase(),
+          isHeader: Boolean(ing.isHeader || ing.header || ing.section)
+        };
+      }
+      return '';
+    })
+  );
+}
+
 export async function saveUserRecipe(recipeData) {
+  sanitizeRecipeTags(recipeData);
+  normalizeRecipeIngredients(recipeData);
+
+  const hasNutrition = recipeData.nutrition && recipeData.nutrition.calories && recipeData.nutrition.calories !== '0' && recipeData.nutrition.calories !== 0;
+  if (!hasNutrition && Array.isArray(recipeData.ingredients) && recipeData.ingredients.length > 0) {
+    const taco = calculateRecipeNutrition(recipeData.ingredients, recipeData.servings);
+    if (taco && taco.calories > 0 && taco.coverage >= 0.5) {
+      recipeData.nutrition = { calories: taco.calories, protein: taco.protein, carbs: taco.carbs, fat: taco.fat };
+      recipeData.calories = taco.calories;
+    }
+  }
+
   if (recipeData.nutrition && recipeData.nutrition.calories) {
     recipeData.nutrition.calories = String(recipeData.nutrition.calories).replace(/kcal/gi, '').replace(/cal/gi, '').trim();
   }
   if (recipeData.calories) {
     recipeData.calories = String(recipeData.calories).replace(/kcal/gi, '').replace(/cal/gi, '').trim();
   }
-  sanitizeRecipeTags(recipeData);
-  normalizeRecipeIngredients(recipeData);
 
   const base64Img = recipeData.imageBase64;
   delete recipeData.imageBase64;
@@ -587,8 +637,20 @@ export async function updateUserRecipe(id, recipeData) {
     try {
       const docResult = await findUserRecipeDocRef(id);
       if (docResult && docResult.ref) {
+        const existingData = docResult.snap.data() || {};
+        const payload = { ...recipeData };
+        if (
+          Array.isArray(payload.ingredients) &&
+          ingredientsSignature(existingData.ingredients) !== ingredientsSignature(payload.ingredients)
+        ) {
+          const taco = calculateRecipeNutrition(payload.ingredients, payload.servings ?? existingData.servings);
+          if (taco && taco.calories > 0 && taco.coverage >= 0.5) {
+            payload.nutrition = { calories: taco.calories, protein: taco.protein, carbs: taco.carbs, fat: taco.fat };
+            payload.calories = taco.calories;
+          }
+        }
         await updateDoc(docResult.ref, {
-          ...recipeData,
+          ...payload,
           updatedAt: serverTimestamp()
         });
         return docResult.snap.id;
@@ -608,7 +670,19 @@ export async function updateUserRecipe(id, recipeData) {
   const localRecipes = JSON.parse(localStorage.getItem('receitas_isa_user_recipes')) || [];
   const idx = localRecipes.findIndex(r => r.id === id || r.firestoreId === id);
   if (idx !== -1) {
-    localRecipes[idx] = { ...localRecipes[idx], ...recipeData };
+    const existingLocal = localRecipes[idx] || {};
+    const localPayload = { ...recipeData };
+    if (
+      Array.isArray(localPayload.ingredients) &&
+      ingredientsSignature(existingLocal.ingredients) !== ingredientsSignature(localPayload.ingredients)
+    ) {
+      const taco = calculateRecipeNutrition(localPayload.ingredients, localPayload.servings ?? existingLocal.servings);
+      if (taco && taco.calories > 0 && taco.coverage >= 0.5) {
+        localPayload.nutrition = { calories: taco.calories, protein: taco.protein, carbs: taco.carbs, fat: taco.fat };
+        localPayload.calories = taco.calories;
+      }
+    }
+    localRecipes[idx] = { ...existingLocal, ...localPayload };
   } else {
     localRecipes.push({ id, ...recipeData });
   }
@@ -654,7 +728,11 @@ Retorne APENAS o objeto JSON completo atualizado (sem markdown, sem backticks, s
     generationConfig: { temperature: 0.1 }
   };
   
-  return callGemini(body);
+  const res = await callGemini(body);
+  if (res && Array.isArray(res.ingredients) && !hasValidNutrition(partialRecipe.nutrition)) {
+    applyTacoIfNeeded(res, 0.6);
+  }
+  return res;
 }
 
 export async function extractRecipeFromFile(fileOrFiles, mimeType) {
@@ -677,7 +755,11 @@ export async function extractRecipeFromFile(fileOrFiles, mimeType) {
     contents: [{ parts }],
     generationConfig: { temperature: 0.1 }
   };
-  return callGemini(body);
+  const recipe = await callGemini(body);
+  if (recipe && Array.isArray(recipe.ingredients)) {
+    applyTacoIfNeeded(recipe, 0.6);
+  }
+  return recipe;
 }
 
 // Expose globally
@@ -691,50 +773,9 @@ window.extractRecipeFromText = extractRecipeFromText;
 window.uploadRecipeImage = uploadRecipeImage;
 window.autocompleteRecipeWithAI = autocompleteRecipeWithAI;
 window.extractRecipeFromFile = extractRecipeFromFile;
+window.calculateRecipeNutrition = calculateRecipeNutrition;
 
-export function estimateNutritionFallback(title = '', ingredients = []) {
-  const t = (title || '').toLowerCase();
-  const ingStr = (Array.isArray(ingredients) ? ingredients.join(' ') : String(ingredients || '')).toLowerCase();
-  
-  let cal = 280;
-  let p = 10, c = 25, f = 12;
-  
-  // Regras baseadas no título
-  if (t.includes('bolo') || t.includes('torta doce') || t.includes('brownie') || t.includes('doce')) {
-    cal = 340; p = 5; c = 48; f = 15;
-  } else if (t.includes('salada') && !ingStr.includes('maionese')) {
-    cal = 120; p = 4; c = 15; f = 6;
-  } else if (t.includes('frango') || t.includes('carne') || t.includes('peixe') || t.includes('salmão') || t.includes('bife')) {
-    cal = 320; p = 35; c = 8; f = 16;
-  } else if (t.includes('massa') || t.includes('macarrão') || t.includes('lasanha') || t.includes('risoto')) {
-    cal = 420; p = 15; c = 60; f = 12;
-  } else if (t.includes('fubá') || t.includes('fuba')) {
-    cal = 310; p = 6; c = 45; f = 12;
-  } else if (t.includes('pão') || t.includes('pao')) {
-    cal = 250; p = 8; c = 40; f = 6;
-  } else if (t.includes('omelete') || t.includes('ovo')) {
-    cal = 180; p = 14; c = 4; f = 12;
-  }
-  
-  // Regras adicionais baseadas nos ingredientes
-  if (ingStr.includes('queijo') || ingStr.includes('creme de leite') || ingStr.includes('manteiga') || ingStr.includes('bacon')) {
-    cal += 90; f += 8; p += 4;
-  }
-  if (ingStr.includes('açúcar') || ingStr.includes('leite condensado') || ingStr.includes('chocolate')) {
-    cal += 110; c += 22; f += 4;
-  }
-  if (ingStr.includes('azeite') || ingStr.includes('óleo')) {
-    cal += 45; f += 5;
-  }
-  if (ingStr.includes('batata') || ingStr.includes('arroz')) {
-    cal += 80; c += 18; p += 2;
-  }
-  
-  return {
-    calories: cal,
-    protein: p + 'g',
-    carbs: c + 'g',
-    fat: f + 'g'
-  };
+export function estimateNutritionFallback(title = '', ingredients = [], servings = 1) {
+  return tacoEstimateFallback(title, ingredients, servings);
 }
 window.estimateNutritionFallback = estimateNutritionFallback;

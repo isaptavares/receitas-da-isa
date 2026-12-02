@@ -323,14 +323,14 @@
   </main>
 
   <script type="module" src="js/auth.js"></script>
-  <script type="module" src="js/recipes.js?v=34"></script>
+  <script type="module" src="js/recipes.js?v=36"></script>
   <script type="module">
     import {
       db, auth, provider, signInWithPopup,
       collection, doc, getDoc, getDocs, addDoc, query, where, serverTimestamp
     } from './js/firebase-config.js';
     import { getUser, getAllRegisteredUsers, authReady } from './js/auth.js';
-    import { saveUserRecipe } from './js/user-recipes.js';
+    import { saveUserRecipe } from './js/user-recipes.js?v=12';
 
     let globalRecipe = null;
     let currentServings = 1;
@@ -673,7 +673,7 @@
       let n = recipe.nutrition;
       if (!n || !n.calories || n.calories === '0' || n.calories === 0) {
         if (window.estimateNutritionFallback) {
-          n = window.estimateNutritionFallback(recipe.title, recipe.ingredients);
+          n = window.estimateNutritionFallback(recipe.title, recipe.ingredients, recipe.servings);
         } else {
           n = { calories: recipe.calories || 0, protein: '0g', carbs: '0g', fat: '0g' };
         }

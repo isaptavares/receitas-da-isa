@@ -467,7 +467,7 @@
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
   <script type="module" src="js/auth.js"></script>
-  <script type="module" src="js/recipes.js?v=35"></script>
+  <script type="module" src="js/recipes.js?v=36"></script>
   <style>
     .idv-step-item {
       display: flex;
@@ -510,7 +510,7 @@
     }
   </style>
   <script type="module">
-    import './js/recipes.js?v=35';
+    import './js/recipes.js?v=36';
     // =============================================
     // RECIPE DETAIL PAGE CONTROLLER
     // =============================================
@@ -558,7 +558,7 @@
       let n = recipe.nutrition;
       if (!n || !n.calories || n.calories === "0" || n.calories === 0) {
         if (window.estimateNutritionFallback) {
-          n = window.estimateNutritionFallback(recipe.title, recipe.ingredients);
+          n = window.estimateNutritionFallback(recipe.title, recipe.ingredients, recipe.servings);
         } else {
           n = { calories: recipe.calories || 0, protein: "0g", carbs: "0g", fat: "0g" };
         }
