@@ -287,17 +287,27 @@ function ingredientsSignature(ingredients) {
   if (!Array.isArray(ingredients)) return '';
   return JSON.stringify(
     ingredients.map(ing => {
-      if (typeof ing === 'string') return ing.trim().toLowerCase();
+      if (typeof ing === 'string') {
+        return `${ing.replace(/\s+/g, ' ').trim().toLowerCase()}|`;
+      }
       if (ing && typeof ing === 'object') {
-        return {
-          item: String(ing.item || ing.name || '').trim().toLowerCase(),
-          amount: String(ing.amount || '').trim().toLowerCase(),
-          isHeader: Boolean(ing.isHeader || ing.header || ing.section)
-        };
+        const isHeader = Boolean(ing.isHeader || ing.header || ing.section || ing.type === 'section');
+        if (isHeader) {
+          return `HEADER:${String(ing.title || ing.item || ing.name || '').replace(/\s+/g, ' ').trim().toLowerCase()}`;
+        }
+        const item = String(ing.item || ing.name || ing.title || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        const amount = String(ing.amount || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        return `${item}|${amount}`;
       }
       return '';
     })
   );
+}
+
+function nutritionSignature(n) {
+  if (!n || typeof n !== 'object') return '';
+  const norm = (v) => String(v ?? '').replace(/[^\d.,]/g, '').replace(',', '.').trim();
+  return `${norm(n.calories)}|${norm(n.protein)}|${norm(n.carbs)}|${norm(n.fat)}`;
 }
 
 export async function saveUserRecipe(recipeData) {
@@ -639,7 +649,9 @@ export async function updateUserRecipe(id, recipeData) {
       if (docResult && docResult.ref) {
         const existingData = docResult.snap.data() || {};
         const payload = { ...recipeData };
+        const nutritionEdited = Boolean(payload.nutrition) && nutritionSignature(existingData.nutrition) !== nutritionSignature(payload.nutrition);
         if (
+          !nutritionEdited &&
           Array.isArray(payload.ingredients) &&
           ingredientsSignature(existingData.ingredients) !== ingredientsSignature(payload.ingredients)
         ) {
@@ -672,7 +684,9 @@ export async function updateUserRecipe(id, recipeData) {
   if (idx !== -1) {
     const existingLocal = localRecipes[idx] || {};
     const localPayload = { ...recipeData };
+    const localNutritionEdited = Boolean(localPayload.nutrition) && nutritionSignature(existingLocal.nutrition) !== nutritionSignature(localPayload.nutrition);
     if (
+      !localNutritionEdited &&
       Array.isArray(localPayload.ingredients) &&
       ingredientsSignature(existingLocal.ingredients) !== ingredientsSignature(localPayload.ingredients)
     ) {

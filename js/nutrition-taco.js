@@ -166,7 +166,8 @@ function parseNumericFraction(str) {
 
 function estimateGrams(amountStr, entry) {
   const raw = normText(amountStr);
-  if (!raw || raw.includes('a gosto')) return 2;
+  if (raw.includes('a gosto')) return 2;
+  if (!raw) return entry?.unitG || 50;
 
   const parsed = parseNumericFraction(raw);
   const parenMatch = raw.match(/\((\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\b/);
@@ -232,9 +233,9 @@ export function calculateRecipeNutrition(ingredients = [], servings = 1) {
 
     totalItems++;
     let itemName = isObj ? (ing.item || ing.name || '') : String(ing);
-    let amountStr = isObj ? (ing.amount || '') : '';
+    let amountStr = isObj ? String(ing.amount || '').trim() : '';
 
-    if (!isObj && itemName) {
+    if ((!isObj || !amountStr) && itemName) {
       const m = itemName.match(
         /^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?|[½⅓⅔¼¾])(?:\s*(kg|quilos?|kilos?|gramas?|g\b|mililitros?|ml\b|litros?|l\b|colher(?:es)?\s*(?:de\s*)?(?:sopa|sobremesa|ch[aá]|caf[eé])|col\.?\s*(?:sopa|ch[aá])|x[ií]caras?(?:\s*de\s*ch[aá])?|xic\.?|copos?|caixinhas?|caixas?|latas?|pacotes?|fatias?|dentes?|pitadas?|ramos?|folhas?|unidades?))?(?:\s*(\([^)]+\)))?\s*(.*)$/i
       );
