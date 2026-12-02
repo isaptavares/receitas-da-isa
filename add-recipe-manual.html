@@ -808,7 +808,7 @@
     import { getUser, authReady } from './js/auth.js';
     import { enqueueGeminiJob, isGeminiBusyError } from './js/ai-queue.js?v=1';
 
-    document.addEventListener('DOMContentLoaded', async () => {
+    async function initManualRecipePage() {
       initNavbar();
 
       // Verifica se está no modo de edição
@@ -818,7 +818,7 @@
       } else {
         addIngredientRow();
       }
-    });
+    }
 
     // Função para preencher formulário no modo de edição
     async function checkEditMode(editId) {
@@ -1647,6 +1647,12 @@
     });
 
     window.toggleAddRecipeMenu = toggleAddRecipeMenu;
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initManualRecipePage);
+    } else {
+      initManualRecipePage();
+    }
   </script>
   <script src="js/quick-search.js"></script>
 </body>
