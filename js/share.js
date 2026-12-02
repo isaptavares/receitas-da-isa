@@ -600,7 +600,7 @@ export async function openShareModal(recipeId, recipeTitle, recipeImage) {
     linkInput.value = fallbackUrl;
     setActionsReady(true);
   } else {
-    linkInput.value = 'Gerando link completo da receita...';
+    linkInput.value = 'Gerando link curto da receita...';
     setActionsReady(false);
 
     const resolveFullRecipe = async () => {
@@ -622,23 +622,47 @@ export async function openShareModal(recipeId, recipeTitle, recipeImage) {
     resolveFullRecipe().then(async (fullRec) => {
       if (currentShareRecipeId !== (recipeId || '')) return;
       if (fullRec) {
+        // Se a foto estiver em base64 (data:), envia para o Firebase Storage para não perder a imagem no link
+        const rawImg = fullRec.image || fullRec.imageUrl || '';
+        if (rawImg.startsWith('data:') && user) {
+          try {
+            const { uploadRecipeImage, dataURLtoBlob, updateUserRecipe } = await import('./user-recipes.js?v=11');
+            const blob = dataURLtoBlob(rawImg);
+            const ext = (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+            const file = new File([blob], `cover.${ext}`, { type: blob.type || 'image/jpeg' });
+            const publicUrl = await Promise.race([
+              uploadRecipeImage(file, currentShareRecipeId),
+              new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 8000))
+            ]);
+            if (publicUrl && publicUrl.startsWith('http')) {
+              fullRec = { ...fullRec, image: publicUrl, imageUrl: publicUrl };
+              currentShareRecipeImage = publicUrl;
+              imgEl.src = publicUrl;
+              updateUserRecipe(currentShareRecipeId, { image: publicUrl, imageUrl: publicUrl }).catch(() => {});
+            }
+          } catch (e) {
+            console.warn('Não foi possível subir base64 ao compartilhar:', e);
+          }
+        }
+
         currentShareFullRecipe = fullRec;
         const encoded = await encodeRecipeForUrl(fullRec);
         const fullShareUrl = encoded
           ? `${baseUrl}shared-recipe.html?id=${encodeURIComponent(currentShareRecipeId)}${uParam}${fromParam}#r=${encoded}`
           : fallbackUrl;
 
-        // Disponibiliza imediatamente o link auto-contido (funciona sem login!)
-        linkInput.value = fullShareUrl;
-        setActionsReady(true);
-
-        // Encurta em segundo plano (exceto em localhost puro)
+        // Encurta ANTES de liberar Copiar / WhatsApp para nunca enviar o link gigante
         const isPureLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        let finalUrl = fullShareUrl;
         if (!isPureLocal && encoded) {
           const shortUrl = await shortenUrl(fullShareUrl);
-          if (currentShareRecipeId === (recipeId || '') && shortUrl && shortUrl.startsWith('http')) {
-            linkInput.value = shortUrl;
+          if (shortUrl && shortUrl.startsWith('http')) {
+            finalUrl = shortUrl;
           }
+        }
+        if (currentShareRecipeId === (recipeId || '')) {
+          linkInput.value = finalUrl;
+          setActionsReady(true);
         }
       } else {
         linkInput.value = fallbackUrl;

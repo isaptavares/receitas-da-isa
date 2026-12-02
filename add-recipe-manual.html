@@ -1535,7 +1535,7 @@
               showLoading("Enviando imagem...", "Salvando imagem de capa da receita...");
               try {
                 const tempSlug = generateSlug(title);
-                finalImageUrl = await withTimeout(uploadRecipeImage(compressed.file, tempSlug), 8000, 'Upload no Firebase Storage demorou.');
+                finalImageUrl = await withTimeout(uploadRecipeImage(compressed.file, tempSlug), 20000, 'Upload no Firebase Storage demorou.');
               } catch (storageErr) {
                 console.warn("Storage demorou ou falhou. Salvando foto diretamente em Base64:", storageErr);
                 // Fallback infalível: salva o Base64 comprimido para a imagem NUNCA ser perdida
@@ -1553,6 +1553,7 @@
         }
 
         finalRecipe.image = finalImageUrl;
+        finalRecipe.imageUrl = finalImageUrl;
 
         // 4. Salvar ou Atualizar receita
         let savedId;
