@@ -11,7 +11,7 @@ import {
 } from './firebase-config.js';
 import { getUser } from './auth.js';
 import { GEMINI_KEY } from './api-key.js';
-import { calculateRecipeNutrition, estimateNutritionFallback as tacoEstimateFallback } from './nutrition-taco.js?v=1';
+import { calculateRecipeNutrition, estimateNutritionFallback as tacoEstimateFallback } from './nutrition-taco.js?v=2';
 
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=${GEMINI_KEY}`;
 
@@ -127,8 +127,12 @@ function hasValidNutrition(nutrition) {
 function applyTacoIfNeeded(recipe, minCoverage = 0.5) {
   if (!recipe || !Array.isArray(recipe.ingredients)) return;
   if (recipe.nutritionFromSource === true && hasValidNutrition(recipe.nutrition)) {
+    recipe.nutritionOrigin = 'source';
+    recipe.nutritionLocked = true;
     return;
   }
+  recipe.nutritionOrigin = 'estimated';
+  recipe.nutritionLocked = false;
   const taco = calculateRecipeNutrition(recipe.ingredients, recipe.servings || 1);
   if (taco && taco.calories > 0 && taco.coverage >= minCoverage) {
     recipe.calories = taco.calories;
@@ -314,12 +318,27 @@ export async function saveUserRecipe(recipeData) {
   sanitizeRecipeTags(recipeData);
   normalizeRecipeIngredients(recipeData);
 
-  const hasNutrition = recipeData.nutrition && recipeData.nutrition.calories && recipeData.nutrition.calories !== '0' && recipeData.nutrition.calories !== 0;
-  if (!hasNutrition && Array.isArray(recipeData.ingredients) && recipeData.ingredients.length > 0) {
+  const hasNutrition = hasValidNutrition(recipeData.nutrition);
+  if (recipeData.nutritionLocked === undefined) {
+    if (recipeData.nutritionOrigin === 'manual' || recipeData.nutritionOrigin === 'source' || recipeData.nutritionFromSource === true) {
+      recipeData.nutritionLocked = true;
+    } else if (recipeData.nutritionOrigin === 'estimated' || recipeData.nutritionFromSource === false) {
+      recipeData.nutritionLocked = false;
+    } else if (hasNutrition) {
+      recipeData.nutritionLocked = true;
+      recipeData.nutritionOrigin = 'manual';
+    } else {
+      recipeData.nutritionLocked = false;
+      recipeData.nutritionOrigin = 'estimated';
+    }
+  }
+  if (!hasNutrition && !recipeData.nutritionLocked && Array.isArray(recipeData.ingredients) && recipeData.ingredients.length > 0) {
     const taco = calculateRecipeNutrition(recipeData.ingredients, recipeData.servings);
     if (taco && taco.calories > 0 && taco.coverage >= 0.5) {
       recipeData.nutrition = { calories: taco.calories, protein: taco.protein, carbs: taco.carbs, fat: taco.fat };
       recipeData.calories = taco.calories;
+      recipeData.nutritionOrigin = 'estimated';
+      recipeData.nutritionLocked = false;
     }
   }
 
@@ -641,6 +660,44 @@ export async function deleteUserRecipe(id) {
   }
 }
 
+function prepareUpdatePayload(existingData, recipeData) {
+  const existing = existingData || {};
+  const payload = { ...recipeData };
+
+  const existingLocked =
+    existing.nutritionLocked === true ||
+    existing.nutritionOrigin === 'manual' ||
+    existing.nutritionOrigin === 'source' ||
+    existing.nutritionFromSource === true;
+
+  const nutritionEdited =
+    Boolean(payload.nutrition) &&
+    nutritionSignature(existing.nutrition) !== nutritionSignature(payload.nutrition);
+
+  if (nutritionEdited) {
+    payload.nutritionLocked = true;
+    payload.nutritionOrigin = 'manual';
+  } else if (existingLocked || payload.nutritionLocked === true) {
+    payload.nutritionLocked = true;
+    if (!payload.nutritionOrigin) {
+      payload.nutritionOrigin = existing.nutritionOrigin || (existing.nutritionFromSource ? 'source' : 'manual');
+    }
+  } else if (
+    Array.isArray(payload.ingredients) &&
+    ingredientsSignature(existing.ingredients) !== ingredientsSignature(payload.ingredients)
+  ) {
+    const taco = calculateRecipeNutrition(payload.ingredients, payload.servings ?? existing.servings);
+    if (taco && taco.calories > 0 && taco.coverage >= 0.5) {
+      payload.nutrition = { calories: taco.calories, protein: taco.protein, carbs: taco.carbs, fat: taco.fat };
+      payload.calories = taco.calories;
+      payload.nutritionOrigin = 'estimated';
+      payload.nutritionLocked = false;
+    }
+  }
+
+  return payload;
+}
+
 export async function updateUserRecipe(id, recipeData) {
   const user = getUser();
   if (user) {
@@ -648,19 +705,7 @@ export async function updateUserRecipe(id, recipeData) {
       const docResult = await findUserRecipeDocRef(id);
       if (docResult && docResult.ref) {
         const existingData = docResult.snap.data() || {};
-        const payload = { ...recipeData };
-        const nutritionEdited = Boolean(payload.nutrition) && nutritionSignature(existingData.nutrition) !== nutritionSignature(payload.nutrition);
-        if (
-          !nutritionEdited &&
-          Array.isArray(payload.ingredients) &&
-          ingredientsSignature(existingData.ingredients) !== ingredientsSignature(payload.ingredients)
-        ) {
-          const taco = calculateRecipeNutrition(payload.ingredients, payload.servings ?? existingData.servings);
-          if (taco && taco.calories > 0 && taco.coverage >= 0.5) {
-            payload.nutrition = { calories: taco.calories, protein: taco.protein, carbs: taco.carbs, fat: taco.fat };
-            payload.calories = taco.calories;
-          }
-        }
+        const payload = prepareUpdatePayload(existingData, recipeData);
         await updateDoc(docResult.ref, {
           ...payload,
           updatedAt: serverTimestamp()
@@ -683,19 +728,7 @@ export async function updateUserRecipe(id, recipeData) {
   const idx = localRecipes.findIndex(r => r.id === id || r.firestoreId === id);
   if (idx !== -1) {
     const existingLocal = localRecipes[idx] || {};
-    const localPayload = { ...recipeData };
-    const localNutritionEdited = Boolean(localPayload.nutrition) && nutritionSignature(existingLocal.nutrition) !== nutritionSignature(localPayload.nutrition);
-    if (
-      !localNutritionEdited &&
-      Array.isArray(localPayload.ingredients) &&
-      ingredientsSignature(existingLocal.ingredients) !== ingredientsSignature(localPayload.ingredients)
-    ) {
-      const taco = calculateRecipeNutrition(localPayload.ingredients, localPayload.servings ?? existingLocal.servings);
-      if (taco && taco.calories > 0 && taco.coverage >= 0.5) {
-        localPayload.nutrition = { calories: taco.calories, protein: taco.protein, carbs: taco.carbs, fat: taco.fat };
-        localPayload.calories = taco.calories;
-      }
-    }
+    const localPayload = prepareUpdatePayload(existingLocal, recipeData);
     localRecipes[idx] = { ...existingLocal, ...localPayload };
   } else {
     localRecipes.push({ id, ...recipeData });

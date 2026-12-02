@@ -10,7 +10,7 @@ import {
   autocompleteRecipeWithAI,
   saveUserRecipe,
   updateUserRecipe
-} from './user-recipes.js?v=10';
+} from './user-recipes.js?v=13';
 import { authReady, getUser } from './auth.js';
 
 const DB_NAME = 'receitas_isa_ai_queue_db';
@@ -134,10 +134,12 @@ async function executeJob(job) {
       cookTime: partial.cookTime || aiResult.cookTime || 15,
       totalTime: partial.totalTime || aiResult.totalTime || ((partial.prepTime || aiResult.prepTime || 15) + (partial.cookTime || aiResult.cookTime || 15)),
       servings: partial.servings || aiResult.servings || 2,
-      calories: partial.calories || aiResult.calories || aiResult.nutrition?.calories || 300,
+      calories: partial.nutritionLocked ? partial.calories : (partial.calories || aiResult.calories || aiResult.nutrition?.calories || 300),
       categories: partial.categories?.length > 0 ? partial.categories : (aiResult.categories || ['Almoço']),
       tags: partial.tags?.length > 0 ? partial.tags : (aiResult.tags || ['Saudável']),
-      nutrition: aiResult.nutrition || { calories: aiResult.calories || 300, protein: '20g', carbs: '40g', fat: '10g' }
+      nutrition: partial.nutritionLocked ? partial.nutrition : (aiResult.nutrition || { calories: aiResult.calories || 300, protein: '20g', carbs: '40g', fat: '10g' }),
+      nutritionOrigin: partial.nutritionOrigin || aiResult.nutritionOrigin || 'estimated',
+      nutritionLocked: Boolean(partial.nutritionLocked || aiResult.nutritionLocked)
     };
 
     if (payload.recipeId) {

@@ -200,6 +200,7 @@ function estimateGrams(amountStr, entry) {
   if (/copo/.test(rest)) return val * 200 * density;
   if (/caixinha|caixa/.test(rest)) return val * 200;
   if (/lata/.test(rest)) return val * (entry?.unitG && entry.unitG >= 100 ? entry.unitG : 350);
+  if (/pacote|rolo/.test(rest)) return val * (entry?.unitG && entry.unitG >= 100 ? entry.unitG : 300);
   if (/pitada/.test(rest)) return val * 0.5;
   if (/fatia/.test(rest)) return val * (entry?.unitG || 25);
   if (/dente/.test(rest)) return val * 4;
