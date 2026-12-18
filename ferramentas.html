@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Ferramentas Culinárias — Receitas da Isa. Conversor de medidas, porção por pessoa, rendimento cru vs. pronto e timer de cozinha.">
+  <title>Ferramentas — Receitas da Isa</title>
+  <link rel="stylesheet" href="css/main2.css?v=2">
+  <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ffffff">
+  <style>
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      margin-top: 32px;
+    }
+
+    .tool-card {
+      background: #fff;
+      border: 2px solid #ece5d9;
+      border-radius: 26px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      box-sizing: border-box;
+      min-width: 0;
+    }
+
+    .tool-card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .tool-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: #fff6d9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .tool-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #14110d;
+      line-height: 1.2;
+    }
+
+    .tool-desc {
+      margin: 4px 0 0;
+      font-size: 13.5px;
+      color: #6b6459;
+      line-height: 1.45;
+    }
+
+    .tool-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tool-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 2px solid #ece5d9;
+      background: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: #6b6459;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tool-pill:hover {
+      border-color: #ffbf00;
+      color: #14110d;
+    }
+
+    .tool-pill.active {
+      background: #14110d;
+      border-color: #14110d;
+      color: #fff;
+    }
+
+    .tool-segmented {
+      display: inline-flex;
+      background: #f7f4ee;
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+      align-self: flex-start;
+    }
+
+    .tool-seg-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      color: #6b6459;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tool-seg-btn.active {
+      background: #fff;
+      color: #14110d;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    .tool-field-row {
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+      flex-wrap: wrap;
+    }
+
+    .tool-label {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #6b6459;
+    }
+
+    .tool-input,
+    .tool-select {
+      border: 2px solid #ece5d9;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      color: #14110d;
+      background: #fff;
+      outline: none;
+      box-sizing: border-box;
+      width: 100%;
+      transition: border-color 0.15s;
+    }
+
+    .tool-input:focus,
+    .tool-select:focus {
+      border-color: #ffbf00;
+    }
+
+    .tool-result-box {
+      background: #f7f4ee;
+      border: 2px solid #ece5d9;
+      border-radius: 18px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .tool-result-value {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #14110d;
+      line-height: 1.1;
+    }
+
+    .tool-ref-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 8px;
+    }
+
+    .tool-ref-item {
+      background: #faf7f2;
+      border: 1.5px solid #ece5d9;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .tool-ref-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #a39a8c;
+    }
+
+    .tool-ref-val {
+      font-size: 15px;
+      font-weight: 800;
+      color: #14110d;
+    }
+
+    .portion-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .portion-item {
+      background: #f7f4ee;
+      border: 1.5px solid #ece5d9;
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .timer-display {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 52px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #14110d;
+      text-align: center;
+      background: #f7f4ee;
+      border: 2px solid #ece5d9;
+      border-radius: 20px;
+      padding: 18px 16px;
+      line-height: 1;
+    }
+
+    .timer-display.finished {
+      background: #fff6d9;
+      border-color: #ffbf00;
+      color: #8a6a00;
+    }
+
+    @media (max-width: 960px) {
+      .tools-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .tools-header-section,
+      .tools-main-section {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+      }
+      .tools-banner-title {
+        font-size: 36px !important;
+      }
+      .tool-card {
+        padding: 20px 16px;
+        border-radius: 22px;
+      }
+      .portion-list {
+        grid-template-columns: 1fr;
+      }
+      .timer-display {
+        font-size: 42px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== NAVBAR ===== -->
+  <header class="navbar" id="navbar" style="display:flex; align-items:center; gap:32px; padding:20px 48px; border-bottom:1px solid #f0ebe3; position:sticky; top:0; background:rgba(255,255,255,0.92); backdrop-filter:blur(12px); z-index:20">
+    <a href="index.html" class="nav-logo" style="display:flex; align-items:center; gap:12px; flex-shrink:0; text-decoration:none">
+      <div style="width:40px; height:40px; border-radius:13px; background:#ffbf00; display:flex; align-items:center; justify-content:center"><div style="width:14px; height:14px; border-radius:50%; background:#14110d"></div></div>
+      <div style="display:flex; flex-direction:column; line-height:1">
+        <span style="font-size:19px; font-weight:800; letter-spacing:-0.02em; color:#14110d">Receitas da Isa</span>
+        <span style="font-size:11px; font-weight:600; letter-spacing:0.14em; text-transform:uppercase; color:#a39a8c; margin-top:4px">sabores do mundo</span>
+      </div>
+    </a>
+    <nav style="display:flex; align-items:center; gap:28px; margin-left:16px; min-width:0">
+      <a href="index.html" style="font-size:15px; font-weight:600; color:#6b6459; text-decoration:none">Início</a>
+      <a href="favorites.html" style="font-size:15px; font-weight:600; color:#6b6459; text-decoration:none">Favoritas</a>
+      <a href="planner.html" style="font-size:15px; font-weight:600; color:#6b6459; text-decoration:none">Planejador</a>
+      <a href="ferramentas.html" style="font-size:15px; font-weight:700; padding-bottom:2px; border-bottom:2px solid #ffbf00; color:#14110d; text-decoration:none">Ferramentas</a>
+    </nav>
+    <div style="flex:1"></div>
+    <div style="display:flex; align-items:center; gap:12px; min-width:0; flex-shrink:1">
+      <div class="desktop-search-container" style="display:flex; align-items:center; gap:10px; background:#f7f4ee; border-radius:999px; padding:10px 18px; flex:0 1 240px; min-width:44px; overflow:hidden">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;"><circle cx="6.5" cy="6.5" r="4.5" stroke="#ffbf00" stroke-width="2.2"/><path d="M10 10L14 14" stroke="#ffbf00" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <input placeholder="Procurar receitas..." style="border:none; background:transparent; outline:none; font-family:inherit; font-size:14px; font-weight:500; width:100%; color:#14110d" />
+      </div>
+      <div id="nav-auth-container" style="display:flex; align-items:center; gap:10px">
+        <button class="nav-login-btn" id="login-btn" style="background:#14110d; color:#fff; font-size:14px; font-weight:700; padding:12px 22px; border-radius:999px; flex-shrink:0; cursor:pointer; border:none; display:flex; align-items:center; gap:6px">
+          <span>🔑</span> Entrar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="tools-header-section" style="max-width:1440px; margin:0 auto; padding:44px 48px 0">
+    <div style="display:inline-flex; align-items:center; gap:9px; background:#fff6d9; border-radius:999px; padding:8px 16px; margin-bottom:20px">
+      <div style="width:8px; height:8px; border-radius:50%; background:#ffbf00"></div>
+      <span style="font-size:12px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#8a6a00">Cozinha prática</span>
+    </div>
+    <h1 class="tools-banner-title" style="margin:0; font-size:60px; font-weight:800; letter-spacing:-0.035em; line-height:1">Minhas <em style="color:#d99f00; font-weight:700">ferramentas</em></h1>
+    <p style="margin:16px 0 0; font-size:18px; color:#6b6459">Conversores de medidas, rendimento cru vs. pronto, porções por pessoa e timer de cozinha.</p>
+  </section>
+
+  <main class="tools-main-section" style="max-width:1440px; margin:0 auto; padding:0 48px 72px">
+    <div class="tools-grid">
+
+      <!-- 1. CRU VS PRONTO -->
+      <article class="tool-card" id="card-raw-cooked">
+        <div class="tool-card-header">
+          <div>
+            <h2 class="tool-title">Cru vs. Pronto</h2>
+            <p class="tool-desc">Descubra quanto cada comida rende ou reduz depois de cozinhar.</p>
+          </div>
+          <div class="tool-icon">⚖️</div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <label for="raw-food-select" class="tool-label">Comida</label>
+          <select id="raw-food-select" class="tool-select" onchange="selectRawFood(this.value)">
+            <option value="pasta">🍝 Macarrão</option>
+            <option value="rice">🍚 Arroz</option>
+            <option value="potato">🥔 Batata</option>
+            <option value="chicken">🍗 Peito de frango</option>
+            <option value="beef">🥩 Carne moída</option>
+            <option value="beans">🫘 Feijão</option>
+            <option value="fish">🐟 Filé de peixe</option>
+          </select>
+        </div>
+
+        <div class="tool-segmented" role="group" aria-label="Direção da conversão">
+          <button type="button" class="tool-seg-btn active" id="dir-raw-to-cooked" onclick="setRawDirection('rawToCooked')">Cru → Pronto</button>
+          <button type="button" class="tool-seg-btn" id="dir-cooked-to-raw" onclick="setRawDirection('cookedToRaw')">Pronto → Cru</button>
+        </div>
+
+        <div class="tool-field-row">
+          <div style="flex:1; min-width:140px; display:flex; flex-direction:column; gap:6px;">
+            <label for="raw-grams-input" id="raw-input-label" class="tool-label">Peso cru (g)</label>
+            <input type="number" id="raw-grams-input" class="tool-input" value="40" min="0" step="1" oninput="updateRawCooked()" />
+          </div>
+          <div class="tool-pills" style="align-items:flex-end;">
+            <button type="button" class="tool-pill" onclick="setRawGrams(40)">40g</button>
+            <button type="button" class="tool-pill" onclick="setRawGrams(100)">100g</button>
+            <button type="button" class="tool-pill" onclick="setRawGrams(130)">130g</button>
+            <button type="button" class="tool-pill" onclick="setRawGrams(140)">140g</button>
+            <button type="button" class="tool-pill" onclick="setRawGrams(200)">200g</button>
+          </div>
+        </div>
+
+        <div class="tool-result-box">
+          <div>
+            <div id="raw-result-label" class="tool-label">Peso cozido</div>
+            <div class="tool-result-value" id="raw-result-value">100 g</div>
+          </div>
+          <div id="raw-result-note" style="font-size:13px; font-weight:700; color:#6b6459; max-width:220px; text-align:right;">Referência: 40g cru = 100g cozido</div>
+        </div>
+      </article>
+
+      <!-- 2. PORÇÃO POR PESSOA -->
+      <article class="tool-card" id="card-portions">
+        <div class="tool-card-header">
+          <div>
+            <h2 class="tool-title">Porção por Pessoa</h2>
+            <p class="tool-desc">Escolha a comida e calcule a quantidade ideal pelo número de pessoas.</p>
+          </div>
+          <div class="tool-icon">🍽️</div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <label for="portion-food-select" class="tool-label">Comida</label>
+          <select id="portion-food-select" class="tool-select" onchange="updatePortions()">
+            <option value="pasta">🍝 Macarrão</option>
+            <option value="rice">🍚 Arroz</option>
+            <option value="meat">🍗 Frango / Carne</option>
+            <option value="ground_beef">🥩 Carne moída</option>
+            <option value="fish">🐟 Peixe</option>
+            <option value="beans">🫘 Feijão</option>
+            <option value="potato">🥔 Batata / Legumes</option>
+            <option value="salad">🥗 Salada / Folhas</option>
+          </select>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="tool-label">Pessoas</span>
+            <div style="display:inline-flex; align-items:center; gap:8px; background:#f7f4ee; border:2px solid #ece5d9; border-radius:999px; padding:4px 10px;">
+              <button type="button" onclick="changePortionPeople(-1)" style="width:28px; height:28px; border-radius:50%; border:none; background:#fff; font-size:16px; font-weight:800; cursor:pointer; color:#14110d;">−</button>
+              <input type="number" id="portion-people-input" value="2" min="1" max="50" oninput="updatePortions()" style="width:42px; text-align:center; border:none; background:transparent; font-family:inherit; font-size:16px; font-weight:800; color:#14110d; outline:none;" />
+              <button type="button" onclick="changePortionPeople(1)" style="width:28px; height:28px; border-radius:50%; border:none; background:#ffbf00; font-size:16px; font-weight:800; cursor:pointer; color:#14110d;">+</button>
+            </div>
+          </div>
+
+          <div class="tool-segmented" role="group" aria-label="Tamanho da porção">
+            <button type="button" class="tool-seg-btn active" id="appetite-normal" onclick="setAppetite('normal')">Normal</button>
+            <button type="button" class="tool-seg-btn" id="appetite-hearty" onclick="setAppetite('hearty')">Caprichada (+25%)</button>
+          </div>
+        </div>
+
+        <div id="portion-highlight"></div>
+      </article>
+
+      <!-- 3. CONVERSOR DE MEDIDAS -->
+      <article class="tool-card" id="card-measures">
+        <div class="tool-card-header">
+          <div>
+            <h2 class="tool-title">Conversor de Medidas</h2>
+            <p class="tool-desc">Converta xícaras, colheres, gramas e mililitros conforme o ingrediente.</p>
+          </div>
+          <div class="tool-icon">🥣</div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <label for="measure-ingredient" class="tool-label">Ingrediente</label>
+          <select id="measure-ingredient" class="tool-select" onchange="updateMeasures()">
+            <option value="240">Água / Leite / Líquidos (1 xíc = 240g)</option>
+            <option value="120">Farinha de trigo (1 xíc = 120g)</option>
+            <option value="180">Açúcar refinado (1 xíc = 180g)</option>
+            <option value="150">Açúcar mascavo (1 xíc = 150g)</option>
+            <option value="200">Manteiga / Óleo (1 xíc = 200g)</option>
+            <option value="180">Arroz cru (1 xíc = 180g)</option>
+            <option value="90">Aveia em flocos (1 xíc = 90g)</option>
+            <option value="90">Cacau em pó (1 xíc = 90g)</option>
+            <option value="320">Mel (1 xíc = 320g)</option>
+          </select>
+        </div>
+
+        <div class="tool-field-row">
+          <div style="flex:1; min-width:110px; display:flex; flex-direction:column; gap:6px;">
+            <label for="measure-amount" class="tool-label">Quantidade</label>
+            <input type="text" id="measure-amount" class="tool-input" value="1" oninput="updateMeasures()" placeholder="Ex: 1/2 ou 1.5" />
+          </div>
+          <div style="flex:1.4; min-width:160px; display:flex; flex-direction:column; gap:6px;">
+            <label for="measure-unit" class="tool-label">Unidade</label>
+            <select id="measure-unit" class="tool-select" onchange="updateMeasures()">
+              <option value="cup">Xícara (240 ml)</option>
+              <option value="tbsp">Colher de sopa (15 ml)</option>
+              <option value="tsp">Colher de chá (5 ml)</option>
+              <option value="g">Gramas (g)</option>
+              <option value="ml">Mililitros (ml)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="tool-pills">
+          <button type="button" class="tool-pill" onclick="setMeasureAmount('1/4')">1/4</button>
+          <button type="button" class="tool-pill" onclick="setMeasureAmount('1/3')">1/3</button>
+          <button type="button" class="tool-pill" onclick="setMeasureAmount('1/2')">1/2</button>
+          <button type="button" class="tool-pill" onclick="setMeasureAmount('3/4')">3/4</button>
+          <button type="button" class="tool-pill" onclick="setMeasureAmount('1')">1</button>
+          <button type="button" class="tool-pill" onclick="setMeasureAmount('2')">2</button>
+        </div>
+
+        <div class="tool-ref-grid" id="measure-results"></div>
+      </article>
+
+      <!-- 4. TIMER DE COZINHA -->
+      <article class="tool-card" id="card-timer">
+        <div class="tool-card-header">
+          <div>
+            <h2 class="tool-title">Timer de Cozinha</h2>
+            <p class="tool-desc">Cronômetro regressivo com alerta sonoro ao finalizar.</p>
+          </div>
+          <div class="tool-icon">⏱️</div>
+        </div>
+
+        <div class="timer-display" id="timer-display">05:00</div>
+
+        <div class="tool-pills">
+          <button type="button" class="tool-pill" onclick="setTimerPreset(3)">3 min (Ovo mole)</button>
+          <button type="button" class="tool-pill" onclick="setTimerPreset(7)">7 min (Ovo cozido)</button>
+          <button type="button" class="tool-pill" onclick="setTimerPreset(10)">10 min (Massa)</button>
+          <button type="button" class="tool-pill" onclick="setTimerPreset(15)">15 min</button>
+          <button type="button" class="tool-pill" onclick="setTimerPreset(30)">30 min</button>
+        </div>
+
+        <div class="tool-field-row" style="align-items:flex-end;">
+          <div style="flex:1; min-width:90px; display:flex; flex-direction:column; gap:6px;">
+            <label for="timer-min-input" class="tool-label">Minutos</label>
+            <input type="number" id="timer-min-input" class="tool-input" value="5" min="0" max="180" oninput="applyCustomTimer()" />
+          </div>
+          <div style="flex:1; min-width:90px; display:flex; flex-direction:column; gap:6px;">
+            <label for="timer-sec-input" class="tool-label">Segundos</label>
+            <input type="number" id="timer-sec-input" class="tool-input" value="0" min="0" max="59" oninput="applyCustomTimer()" />
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" id="timer-toggle-btn" onclick="toggleTimer()" style="flex:1; min-width:130px; background:#ffbf00; color:#14110d; border:none; border-radius:999px; padding:13px 20px; font-family:inherit; font-size:15px; font-weight:800; cursor:pointer;">▶ Iniciar</button>
+          <button type="button" onclick="addTimerMinute()" style="background:#f7f4ee; color:#14110d; border:2px solid #ece5d9; border-radius:999px; padding:13px 18px; font-family:inherit; font-size:14px; font-weight:800; cursor:pointer;">+1 min</button>
+          <button type="button" onclick="resetTimer()" style="background:#fff; color:#6b6459; border:2px solid #ece5d9; border-radius:999px; padding:13px 18px; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer;">Zerar</button>
+        </div>
+      </article>
+
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div style="display:flex; align-items:center; gap:12px">
+      <div style="width:30px; height:30px; border-radius:10px; background:#ffbf00; display:flex; align-items:center; justify-content:center"><div style="width:10px; height:10px; border-radius:50%; background:#14110d"></div></div>
+      <span style="font-size:15px; font-weight:800; color:#14110d">Receitas da Isa</span>
+    </div>
+    <span style="font-size: 14px; color: #a39a8c; font-weight: 500;">Feito com <span style="color:#ffbf00">♥</span> e muito sabor • 2026</span>
+  </footer>
+
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- Ferramentas executam imediatamente sem depender do Firebase -->
+  <script>
+    (function() {
+      // ---- 1. CRU VS PRONTO ----
+      const RAW_COOKED_FOODS = [
+        { id: 'pasta', label: '🍝 Macarrão', rawRef: 40, cookedRef: 100, cookedWord: 'cozido' },
+        { id: 'rice', label: '🍚 Arroz', rawRef: 40, cookedRef: 100, cookedWord: 'cozido' },
+        { id: 'potato', label: '🥔 Batata', rawRef: 100, cookedRef: 100, cookedWord: 'cozida' },
+        { id: 'chicken', label: '🍗 Peito de frango', rawRef: 140, cookedRef: 100, cookedWord: 'grelhado' },
+        { id: 'beef', label: '🥩 Carne moída', rawRef: 130, cookedRef: 100, cookedWord: 'cozida' },
+        { id: 'beans', label: '🫘 Feijão', rawRef: 50, cookedRef: 100, cookedWord: 'cozido' },
+        { id: 'fish', label: '🐟 Filé de peixe', rawRef: 125, cookedRef: 100, cookedWord: 'grelhado' }
+      ];
+      let selectedRawFood = RAW_COOKED_FOODS[0];
+      let rawDirection = 'rawToCooked';
+
+      window.selectRawFood = function(id) {
+        const found = RAW_COOKED_FOODS.find(f => f.id === id);
+        if (!found) return;
+        selectedRawFood = found;
+        const sel = document.getElementById('raw-food-select');
+        if (sel && sel.value !== id) sel.value = id;
+        updateRawCooked();
+      };
+
+      window.setRawDirection = function(dir) {
+        rawDirection = dir;
+        document.getElementById('dir-raw-to-cooked').classList.toggle('active', dir === 'rawToCooked');
+        document.getElementById('dir-cooked-to-raw').classList.toggle('active', dir === 'cookedToRaw');
+        updateRawCooked();
+      };
+
+      window.setRawGrams = function(val) {
+        document.getElementById('raw-grams-input').value = val;
+        updateRawCooked();
+      };
+
+      window.updateRawCooked = function() {
+        const input = parseFloat(document.getElementById('raw-grams-input').value) || 0;
+        const inLabel = document.getElementById('raw-input-label');
+        const outLabel = document.getElementById('raw-result-label');
+        const outVal = document.getElementById('raw-result-value');
+        const note = document.getElementById('raw-result-note');
+
+        let result = 0;
+        if (rawDirection === 'rawToCooked') {
+          inLabel.textContent = 'Peso cru (g)';
+          outLabel.textContent = `Peso ${selectedRawFood.cookedWord}`;
+          result = input * (selectedRawFood.cookedRef / selectedRawFood.rawRef);
+        } else {
+          inLabel.textContent = `Peso ${selectedRawFood.cookedWord} (g)`;
+          outLabel.textContent = 'Peso cru necessário';
+          result = input * (selectedRawFood.rawRef / selectedRawFood.cookedRef);
+        }
+        outVal.textContent = `${Math.round(result)} g`;
+        note.textContent = `Referência: ${selectedRawFood.rawRef}g cru = ${selectedRawFood.cookedRef}g ${selectedRawFood.cookedWord}`;
+      };
+
+      // ---- 2. PORÇÃO POR PESSOA ----
+      const PORTION_ITEMS = [
+        { id: 'pasta', label: '🍝 Macarrão (cru)', grams: 90, note: '~225g cozido', ratio: 2.5 },
+        { id: 'rice', label: '🍚 Arroz (cru)', grams: 60, note: '~150g cozido', ratio: 2.5 },
+        { id: 'meat', label: '🍗 Frango / Carne (cru)', grams: 150, note: '~107g pronto', ratio: 100 / 140 },
+        { id: 'ground_beef', label: '🥩 Carne moída (crua)', grams: 140, note: '~108g cozida', ratio: 100 / 130 },
+        { id: 'fish', label: '🐟 Peixe (cru)', grams: 160, note: '~128g pronto', ratio: 100 / 125 },
+        { id: 'beans', label: '🫘 Feijão (cru)', grams: 50, note: '~100g cozido', ratio: 2.0 },
+        { id: 'potato', label: '🥔 Batata / Legumes', grams: 150, note: 'acompanhamento', ratio: 1.0 },
+        { id: 'salad', label: '🥗 Salada / Folhas', grams: 60, note: 'acompanhamento', ratio: 1.0 }
+      ];
+      let appetiteMode = 'normal';
+
+      window.changePortionPeople = function(delta) {
+        const inp = document.getElementById('portion-people-input');
+        const next = Math.max(1, Math.min(50, (parseInt(inp.value, 10) || 1) + delta));
+        inp.value = next;
+        updatePortions();
+      };
+
+      window.setAppetite = function(mode) {
+        appetiteMode = mode;
+        document.getElementById('appetite-normal').classList.toggle('active', mode === 'normal');
+        document.getElementById('appetite-hearty').classList.toggle('active', mode === 'hearty');
+        updatePortions();
+      };
+
+      function formatGrams(g) {
+        if (g >= 1000) {
+          const kg = (g / 1000).toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
+          return `${kg} kg`;
+        }
+        return `${Math.round(g)} g`;
+      }
+
+      window.updatePortions = function() {
+        const people = Math.max(1, parseInt(document.getElementById('portion-people-input').value, 10) || 1);
+        const selectedFoodId = document.getElementById('portion-food-select')?.value || 'pasta';
+        const mult = appetiteMode === 'hearty' ? 1.25 : 1;
+        const highlight = document.getElementById('portion-highlight');
+        if (!highlight) return;
+
+        const item = PORTION_ITEMS.find(i => i.id === selectedFoodId) || PORTION_ITEMS[0];
+        const perPerson = Math.round(item.grams * mult);
+        const total = perPerson * people;
+        const cookedTotal = Math.round(total * item.ratio);
+        highlight.innerHTML = `
+          <div class="tool-result-box">
+            <div>
+              <div class="tool-label">${item.label} • ${people} ${people === 1 ? 'pessoa' : 'pessoas'}</div>
+              <div class="tool-result-value">${formatGrams(total)}</div>
+            </div>
+            <div style="font-size:13px; font-weight:700; color:#6b6459; text-align:right;">
+              ${perPerson}g por pessoa<br>≈ ${formatGrams(cookedTotal)} pronto
+            </div>
+          </div>
+        `;
+      };
+
+      // ---- 3. CONVERSOR DE MEDIDAS ----
+      function parseAmountValue(raw) {
+        const str = String(raw || '').trim().replace(',', '.');
+        if (!str) return 0;
+        const parts = str.split(/\s+/);
+        let total = 0;
+        for (const p of parts) {
+          if (p.includes('/')) {
+            const [a, b] = p.split('/');
+            const na = parseFloat(a), nb = parseFloat(b);
+            if (!isNaN(na) && !isNaN(nb) && nb !== 0) total += na / nb;
+          } else {
+            const n = parseFloat(p);
+            if (!isNaN(n)) total += n;
+          }
+        }
+        return total;
+      }
+
+      function fmtNum(n) {
+        if (n === 0) return '0';
+        if (n >= 100) return String(Math.round(n));
+        return n.toFixed(1).replace(/\.0$/, '').replace('.', ',');
+      }
+
+      window.setMeasureAmount = function(val) {
+        document.getElementById('measure-amount').value = val;
+        updateMeasures();
+      };
+
+      window.updateMeasures = function() {
+        const cupGrams = parseFloat(document.getElementById('measure-ingredient').value) || 240;
+        const amount = parseAmountValue(document.getElementById('measure-amount').value);
+        const unit = document.getElementById('measure-unit').value;
+
+        let ml = 0;
+        if (unit === 'cup') ml = amount * 240;
+        else if (unit === 'tbsp') ml = amount * 15;
+        else if (unit === 'tsp') ml = amount * 5;
+        else if (unit === 'ml') ml = amount;
+        else if (unit === 'g') ml = amount * (240 / cupGrams);
+
+        const grams = ml * (cupGrams / 240);
+        const cups = ml / 240;
+        const tbsp = ml / 15;
+        const tsp = ml / 5;
+
+        const grid = document.getElementById('measure-results');
+        if (!grid) return;
+        grid.innerHTML = `
+          <div class="tool-ref-item"><span class="tool-ref-label">Gramas</span><span class="tool-ref-val">${fmtNum(grams)} g</span></div>
+          <div class="tool-ref-item"><span class="tool-ref-label">Mililitros</span><span class="tool-ref-val">${fmtNum(ml)} ml</span></div>
+          <div class="tool-ref-item"><span class="tool-ref-label">Xícaras</span><span class="tool-ref-val">${fmtNum(cups)} xíc</span></div>
+          <div class="tool-ref-item"><span class="tool-ref-label">Col. sopa</span><span class="tool-ref-val">${fmtNum(tbsp)} cs</span></div>
+          <div class="tool-ref-item"><span class="tool-ref-label">Col. chá</span><span class="tool-ref-val">${fmtNum(tsp)} cc</span></div>
+        `;
+      };
+
+      // ---- 4. TIMER DE COZINHA ----
+      let timerSeconds = 300;
+      let timerInterval = null;
+      const baseTitle = document.title;
+
+      function renderTimer() {
+        const m = Math.floor(timerSeconds / 60);
+        const s = timerSeconds % 60;
+        const formatted = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        const display = document.getElementById('timer-display');
+        if (display) display.textContent = formatted;
+        document.title = timerInterval ? `[${formatted}] ${baseTitle}` : baseTitle;
+      }
+
+      function playTimerBeep() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          [0, 0.25, 0.5].forEach(delay => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.15, ctx.currentTime + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.2);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + delay);
+            osc.stop(ctx.currentTime + delay + 0.2);
+          });
+        } catch (e) {}
+      }
+
+      window.setTimerPreset = function(minutes) {
+        stopTimer();
+        document.getElementById('timer-min-input').value = minutes;
+        document.getElementById('timer-sec-input').value = 0;
+        timerSeconds = minutes * 60;
+        document.getElementById('timer-display').classList.remove('finished');
+        renderTimer();
+      };
+
+      window.applyCustomTimer = function() {
+        if (timerInterval) return;
+        const m = Math.max(0, parseInt(document.getElementById('timer-min-input').value, 10) || 0);
+        const s = Math.max(0, Math.min(59, parseInt(document.getElementById('timer-sec-input').value, 10) || 0));
+        timerSeconds = m * 60 + s;
+        document.getElementById('timer-display').classList.remove('finished');
+        renderTimer();
+      };
+
+      function stopTimer() {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+        const btn = document.getElementById('timer-toggle-btn');
+        if (btn) btn.textContent = '▶ Iniciar';
+        document.title = baseTitle;
+      }
+
+      window.toggleTimer = function() {
+        if (timerInterval) {
+          stopTimer();
+          return;
+        }
+        if (timerSeconds <= 0) {
+          applyCustomTimer();
+          if (timerSeconds <= 0) return;
+        }
+        document.getElementById('timer-display').classList.remove('finished');
+        const btn = document.getElementById('timer-toggle-btn');
+        if (btn) btn.textContent = '⏸ Pausar';
+        timerInterval = setInterval(() => {
+          timerSeconds -= 1;
+          if (timerSeconds <= 0) {
+            timerSeconds = 0;
+            stopTimer();
+            document.getElementById('timer-display').classList.add('finished');
+            playTimerBeep();
+            if (typeof window.showToast === 'function') {
+              window.showToast('⏰ Tempo esgotado!', 6000);
+            }
+          }
+          renderTimer();
+        }, 1000);
+        renderTimer();
+      };
+
+      window.addTimerMinute = function() {
+        timerSeconds += 60;
+        document.getElementById('timer-display').classList.remove('finished');
+        renderTimer();
+      };
+
+      window.resetTimer = function() {
+        stopTimer();
+        applyCustomTimer();
+      };
+
+      function initTools() {
+        updateRawCooked();
+        updatePortions();
+        updateMeasures();
+        renderTimer();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initTools);
+      } else {
+        initTools();
+      }
+    })();
+  </script>
+
+  <script type="module" src="js/auth.js"></script>
+  <script type="module" src="js/recipes.js?v=39"></script>
+  <script type="module">
+    import './js/recipes.js?v=39';
+    function initToolsNavbar() {
+      if (typeof window.initNavbar === 'function') window.initNavbar();
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initToolsNavbar);
+    } else {
+      initToolsNavbar();
+    }
+  </script>
+  <script src="js/quick-search.js"></script>
+</body>
+</html>

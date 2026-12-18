@@ -43,6 +43,8 @@
       </li>
       <li><a href="planner.html" id="nav-planner" style="font-size:15px; font-weight:600; color:#6b6459">Planejador</a>
       </li>
+      <li><a href="ferramentas.html" id="nav-tools" style="font-size:15px; font-weight:600; color:#6b6459">Ferramentas</a>
+      </li>
       <li><button class="nav-inbox-btn" onclick="openInboxModal(event)" id="nav-inbox" type="button"
           style="font-size:15px; font-weight:600; color:#6b6459; display:flex; align-items:center; gap:7px; cursor:pointer;">Recebidas
           <span class="nav-inbox-badge" id="inbox-badge"
@@ -595,9 +597,9 @@
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
   <script type="module" src="js/auth.js"></script>
-  <script type="module" src="js/recipes.js?v=35"></script>
+  <script type="module" src="js/recipes.js?v=39"></script>
   <script type="module">
-    import './js/recipes.js?v=35';
+    import './js/recipes.js?v=39';
     import { deleteUserRecipe, updateUserRecipe } from './js/user-recipes.js?v=10';
     window.deleteUserRecipe = deleteUserRecipe;
     window.updateUserRecipe = updateUserRecipe;
