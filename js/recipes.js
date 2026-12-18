@@ -95,10 +95,13 @@ export function getPlanner() {
 
 export async function updatePlanner(id, servings) {
   const user = getUser();
+  const isSubdir = /\/(categories|tags|difficulties)\//.test(window.location.pathname);
+  const prefix = isSubdir ? '../' : '';
+  const openPlannerAction = ` <a href="${prefix}planner.html" target="_top" class="toast-action-btn" style="background:#ffbf00; color:#14110d; padding:5px 11px; border-radius:999px; font-weight:800; font-size:12px; text-decoration:none; border-bottom:none; margin-left:4px;">Abrir planejador</a>`;
   let success = false;
   if (user) {
     success = await cloudUpdatePlanner(id, servings);
-    if (success) showToast('📅 Receita adicionada ao Planejador!');
+    if (success) showToast('📅 Receita adicionada ao Planejador!', 4500, openPlannerAction);
   }
 
   if (!success) {
@@ -106,7 +109,7 @@ export async function updatePlanner(id, servings) {
     try { planner = JSON.parse(localStorage.getItem(PLANNER_KEY)) || {}; } catch { }
     planner[id] = servings;
     localStorage.setItem(PLANNER_KEY, JSON.stringify(planner));
-    showToast('📅 Receita adicionada ao Planejador!');
+    showToast('📅 Receita adicionada ao Planejador!', 4500, openPlannerAction);
   }
   return true;
 }
@@ -777,7 +780,70 @@ export function getRecipeRanking() {
 // ---- POPUP MODAL DO PLANEJADOR DE REFEIÇÕES ----
 let activePlannerModalRecipe = null;
 let modalWeekOffset = 0;
+let modalAddedCount = 0;
+let modalRecipesMap = {};
 const SCHEDULE_KEY = 'receitas_isa_planner_schedule';
+
+function getModalRecipeTitle(id) {
+  if (!id) return '';
+  if (modalRecipesMap[id]) return modalRecipesMap[id];
+  if (Array.isArray(window.allRecipes)) {
+    const found = window.allRecipes.find(r => r.id === id);
+    if (found && found.title) {
+      modalRecipesMap[id] = found.title;
+      return found.title;
+    }
+  }
+  if (id === activePlannerModalRecipe) {
+    const h1 = document.querySelector('h1')?.textContent?.trim();
+    if (h1) {
+      modalRecipesMap[id] = h1;
+      return h1;
+    }
+  }
+  return '';
+}
+
+async function ensureModalRecipeTitles() {
+  let updated = false;
+  if (Array.isArray(window.allRecipes)) {
+    window.allRecipes.forEach(r => {
+      if (r && r.id && r.title && !modalRecipesMap[r.id]) {
+        modalRecipesMap[r.id] = r.title;
+        updated = true;
+      }
+    });
+  }
+  if (Object.keys(modalRecipesMap).length === 0) {
+    try {
+      const idx = await loadIndex();
+      if (idx && Array.isArray(idx.recipes)) {
+        idx.recipes.forEach(r => {
+          if (r && r.id && r.title) {
+            modalRecipesMap[r.id] = r.title;
+            updated = true;
+          }
+        });
+      }
+    } catch (e) {}
+  }
+  if (getUser()) {
+    try {
+      const userRecs = await getUserRecipes();
+      if (Array.isArray(userRecs)) {
+        userRecs.forEach(r => {
+          if (r && r.id && r.title && !modalRecipesMap[r.id]) {
+            modalRecipesMap[r.id] = r.title;
+            updated = true;
+          }
+        });
+      }
+    } catch (e) {}
+  }
+  if (updated && activePlannerModalRecipe) {
+    renderPlannerModalContent();
+  }
+}
 
 function getModalSchedule() {
   let localSchedule = {};
@@ -827,16 +893,26 @@ function getModalWeekDays(offset) {
 export function openPlannerModal(recipeId) {
   activePlannerModalRecipe = recipeId;
   modalWeekOffset = 0;
+  modalAddedCount = 0;
   ensurePlannerModalHTML();
   renderPlannerModalContent();
+  ensureModalRecipeTitles();
   const overlay = document.getElementById('global-planner-modal-overlay');
   if (overlay) overlay.style.display = 'flex';
 }
 
-export function closePlannerModal() {
+export function closePlannerModal(confirmed = false) {
   const overlay = document.getElementById('global-planner-modal-overlay');
   if (overlay) overlay.style.display = 'none';
+  const shouldNotify = confirmed && modalAddedCount > 0;
   activePlannerModalRecipe = null;
+  modalAddedCount = 0;
+  if (shouldNotify) {
+    const isSubdir = /\/(categories|tags|difficulties)\//.test(window.location.pathname);
+    const prefix = isSubdir ? '../' : '';
+    const openPlannerAction = ` <a href="${prefix}planner.html" target="_top" class="toast-action-btn" style="background:#ffbf00; color:#14110d; padding:5px 11px; border-radius:999px; font-weight:800; font-size:12px; text-decoration:none; border-bottom:none; margin-left:4px;">Abrir planejador</a>`;
+    showToast('📅 Agendado no planejador!', 4500, openPlannerAction);
+  }
 }
 
 export function changeModalWeek(delta) {
@@ -857,7 +933,7 @@ export async function togglePlannerModalSlot(dayIndex, meal) {
     ids = ids.filter(id => id !== activePlannerModalRecipe);
     if (ids.length === 0) delete schedule[slotKey];
     else schedule[slotKey] = ids;
-    showToast('Removido do planejador');
+    modalAddedCount = Math.max(0, modalAddedCount - 1);
   } else {
     if (ids.length >= 2) {
       showToast('⚠️ Limite de 2 receitas por refeição atingido');
@@ -865,7 +941,7 @@ export async function togglePlannerModalSlot(dayIndex, meal) {
     }
     ids.push(activePlannerModalRecipe);
     schedule[slotKey] = ids;
-    showToast('📅 Agendado no planejador!');
+    modalAddedCount += 1;
   }
   await saveModalSchedule(schedule);
   renderPlannerModalContent();
@@ -906,7 +982,7 @@ function ensurePlannerModalHTML() {
 
       <!-- Footer com Botão de Confirmação -->
       <div style="padding:16px 28px; border-top:2px solid #f0ebe3; display:flex; justify-content:flex-end; background:#fff; flex-shrink:0;">
-        <button type="button" onclick="closePlannerModal()" style="background:#ffbf00; border:none; font-family:inherit; font-size:14px; font-weight:800; padding:12px 28px; border-radius:999px; cursor:pointer; color:#14110d; box-shadow:0 4px 12px rgba(255,191,0,0.25);">Concluído</button>
+        <button type="button" onclick="closePlannerModal(true)" style="background:#ffbf00; border:none; font-family:inherit; font-size:14px; font-weight:800; padding:12px 28px; border-radius:999px; cursor:pointer; color:#14110d; box-shadow:0 4px 12px rgba(255,191,0,0.25);">Concluído</button>
       </div>
     </div>
   `;
@@ -964,11 +1040,16 @@ function renderPlannerModalContent() {
     const isLunchFull = !isLunchActive && idsLunch.length >= 2;
     const isDinnerFull = !isDinnerActive && idsDinner.length >= 2;
 
+    const escapeBadgeHtml = (str) => String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
     const getBadge = (ids, isActive) => {
       if (ids.length === 0) return '';
-      const bg = isActive ? 'rgba(255,255,255,0.3)' : '#ece5d9';
-      const color = isActive ? '#fff' : '#6b6459';
-      return `<span style="background:${bg}; color:${color}; border-radius:50%; width:18px; height:18px; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:800;">${ids.length}</span>`;
+      const color = isActive ? 'rgba(255,255,255,0.92)' : '#6b6459';
+      const names = ids.map(id => getModalRecipeTitle(id) || 'Receita').map(escapeBadgeHtml);
+      return `<div style="display:flex; flex-direction:column; gap:1px; margin-top:2px; font-size:11px; font-weight:600; color:${color}; line-height:1.25; text-align:left; max-width:170px;">${names.map(n => `<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block;">${names.length > 1 ? '• ' : ''}${n}</span>`).join('')}</div>`;
     };
 
     return `
@@ -979,12 +1060,12 @@ function renderPlannerModalContent() {
           ${day.isToday ? `<span style="background:#ffbf00; color:#14110d; border-radius:999px; padding:2px 8px; font-size:10px; font-weight:800;">HOJE</span>` : ''}
         </div>
 
-        <div style="display:flex; align-items:center; gap:10px;">
-          <button type="button" onclick="togglePlannerModalSlot(${dayIndex}, 'lunch')" style="padding:8px 16px; border-radius:999px; font-family:inherit; font-size:12px; font-weight:800; border:2px solid ${isLunchActive ? '#2f8f7d' : '#ece5d9'}; background:${isLunchActive ? '#2f8f7d' : '#fff'}; color:${isLunchActive ? '#fff' : '#6b6459'}; cursor:${isLunchFull ? 'not-allowed' : 'pointer'}; opacity:${isLunchFull ? '0.6' : '1'}; transition:all 0.15s; display:flex; align-items:center; gap:6px;">
+        <div style="display:flex; align-items:stretch; gap:10px; flex-wrap:wrap;">
+          <button type="button" onclick="togglePlannerModalSlot(${dayIndex}, 'lunch')" style="padding:8px 16px; border-radius:${idsLunch.length > 0 ? '16px' : '999px'}; font-family:inherit; font-size:12px; font-weight:800; border:2px solid ${isLunchActive ? '#2f8f7d' : '#ece5d9'}; background:${isLunchActive ? '#2f8f7d' : '#fff'}; color:${isLunchActive ? '#fff' : '#6b6459'}; cursor:${isLunchFull ? 'not-allowed' : 'pointer'}; opacity:${isLunchFull ? '0.6' : '1'}; transition:all 0.15s; display:flex; flex-direction:column; align-items:flex-start; justify-content:center;">
             <span>☀️ Almoço</span>
             ${getBadge(idsLunch, isLunchActive)}
           </button>
-          <button type="button" onclick="togglePlannerModalSlot(${dayIndex}, 'dinner')" style="padding:8px 16px; border-radius:999px; font-family:inherit; font-size:12px; font-weight:800; border:2px solid ${isDinnerActive ? '#2f8f7d' : '#ece5d9'}; background:${isDinnerActive ? '#2f8f7d' : '#fff'}; color:${isDinnerActive ? '#fff' : '#6b6459'}; cursor:${isDinnerFull ? 'not-allowed' : 'pointer'}; opacity:${isDinnerFull ? '0.6' : '1'}; transition:all 0.15s; display:flex; align-items:center; gap:6px;">
+          <button type="button" onclick="togglePlannerModalSlot(${dayIndex}, 'dinner')" style="padding:8px 16px; border-radius:${idsDinner.length > 0 ? '16px' : '999px'}; font-family:inherit; font-size:12px; font-weight:800; border:2px solid ${isDinnerActive ? '#2f8f7d' : '#ece5d9'}; background:${isDinnerActive ? '#2f8f7d' : '#fff'}; color:${isDinnerActive ? '#fff' : '#6b6459'}; cursor:${isDinnerFull ? 'not-allowed' : 'pointer'}; opacity:${isDinnerFull ? '0.6' : '1'}; transition:all 0.15s; display:flex; flex-direction:column; align-items:flex-start; justify-content:center;">
             <span>🌙 Jantar</span>
             ${getBadge(idsDinner, isDinnerActive)}
           </button>
