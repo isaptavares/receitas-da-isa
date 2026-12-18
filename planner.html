@@ -502,9 +502,9 @@
   </div>
 
   <script type="module" src="js/auth.js"></script>
-  <script type="module" src="js/recipes.js?v=35"></script>
+  <script type="module" src="js/recipes.js?v=37"></script>
   <script type="module">
-    import './js/recipes.js?v=35';
+    import './js/recipes.js?v=37';
     let allRecipes = [];
     let plannerRecipes = [];
     let currentPlanner = {};
@@ -1722,16 +1722,22 @@
       window.print();
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
+    function initPlannerPage() {
       init();
-      
+
       // Recarrega planejador quando o usuário logar/deslogar
       window.addEventListener('authChange', () => {
         if (allRecipes.length > 0) { // garante que index.json já carregou
           loadPlannerData();
         }
       });
-    });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initPlannerPage);
+    } else {
+      initPlannerPage();
+    }
 
     window.handleClearThisWeek = handleClearThisWeek;
     window.handleClear = handleClear;

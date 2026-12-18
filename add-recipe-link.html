@@ -313,17 +313,24 @@
   </footer>
 \n
   <!-- Scripts -->
-  <script type="module" src="js/auth.js?v=8"></script>
-  <script type="module" src="js/recipes.js?v=34"></script>
+  <script type="module" src="js/auth.js"></script>
+  <script type="module" src="js/recipes.js?v=37"></script>
   <script type="module">
-    import { extractRecipeFromYouTube, extractRecipeFromText, extractRecipeFromFile, saveUserRecipe, extractRecipeFromVercelServer } from './js/user-recipes.js?v=10';
-    import { getUser, authReady } from './js/auth.js?v=8';
-    import { enqueueGeminiJob, isGeminiBusyError } from './js/ai-queue.js?v=1';
+    import './js/recipes.js?v=37';
+    import { extractRecipeFromYouTube, extractRecipeFromText, extractRecipeFromFile, saveUserRecipe, extractRecipeFromVercelServer } from './js/user-recipes.js?v=13';
+    import { getUser, authReady } from './js/auth.js';
+    import { enqueueGeminiJob, isGeminiBusyError } from './js/ai-queue.js?v=2';
 
-    document.addEventListener('DOMContentLoaded', async () => {
+    async function initLinkImportPage() {
       initNavbar();
       setupLinkImports();
-    });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initLinkImportPage);
+    } else {
+      initLinkImportPage();
+    }
 
     function addLog(msg, type = 'info') {
       const consoleEl = document.getElementById('debug-log-console');

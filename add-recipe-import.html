@@ -259,16 +259,23 @@
 \n
   <!-- Scripts -->
   <script type="module" src="js/auth.js"></script>
-  <script type="module" src="js/recipes.js?v=34"></script>
+  <script type="module" src="js/recipes.js?v=37"></script>
   <script type="module">
-    import { extractRecipeFromFile, saveUserRecipe } from './js/user-recipes.js?v=10';
+    import './js/recipes.js?v=37';
+    import { extractRecipeFromFile, saveUserRecipe } from './js/user-recipes.js?v=13';
     import { getUser, authReady } from './js/auth.js';
-    import { enqueueGeminiJob, isGeminiBusyError } from './js/ai-queue.js?v=1';
+    import { enqueueGeminiJob, isGeminiBusyError } from './js/ai-queue.js?v=2';
 
-    document.addEventListener('DOMContentLoaded', async () => {
+    async function initFileImportPage() {
       initNavbar();
       setupFileUpload();
-    });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initFileImportPage);
+    } else {
+      initFileImportPage();
+    }
 
     function setupFileUpload() {
       const fileInput = document.getElementById('recipe-file');
