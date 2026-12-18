@@ -196,22 +196,28 @@ export async function loadIndex(pathPrefix = '') {
     console.warn("Erro ao buscar receitas locais:", e);
   }
 
-  // Pre-load ingredientes em segundo plano para não travar o carregamento inicial da página
-  Promise.all((index.recipes || []).map(async (r) => {
-    if (!r.ingredients && r.file) {
-      try {
-        const filePath = prefix ? (r.file.startsWith('/') ? r.file : prefix + r.file) : r.file;
-        const rRes = await Promise.race([
-          fetch(filePath),
-          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 600))
-        ]);
-        if (rRes && rRes.ok) {
-          const detail = await rRes.json();
-          r.ingredients = detail.ingredients || [];
-        }
-      } catch (e) { }
-    }
-  })).catch(() => {});
+  // Pre-load ingredientes em segundo plano com concorrência limitada (evita 429/502 em túneis)
+  (async () => {
+    const queue = (index.recipes || []).filter(r => !r.ingredients && r.file);
+    const workers = Array.from({ length: 3 }, async () => {
+      while (queue.length > 0) {
+        const r = queue.shift();
+        if (!r) break;
+        try {
+          const filePath = prefix ? (r.file.startsWith('/') ? r.file : prefix + r.file) : r.file;
+          const rRes = await Promise.race([
+            fetch(filePath),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 1500))
+          ]);
+          if (rRes && rRes.ok) {
+            const detail = await rRes.json();
+            r.ingredients = detail.ingredients || [];
+          }
+        } catch (e) { }
+      }
+    });
+    await Promise.all(workers);
+  })().catch(() => {});
 
   // Merge user recipes and built-in recipes, giving precedence to user edits
   const recipeMap = new Map();

@@ -246,6 +246,13 @@
         padding-left: 14px !important;
         gap: 8px !important;
       }
+      .step-timer-btn {
+        margin-left: 0 !important;
+        margin-top: 8px !important;
+      }
+      #step-timer-popup {
+        width: min(300px, calc(100vw - 24px)) !important;
+      }
     }
     /* Print styles */
     @media print {
@@ -468,7 +475,7 @@
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
   <script type="module" src="js/auth.js"></script>
-  <script type="module" src="js/recipes.js?v=39"></script>
+  <script type="module" src="js/recipes.js?v=40"></script>
   <style>
     .idv-step-item {
       display: flex;
@@ -510,11 +517,22 @@
       }
     }
   </style>
-  <script type="module">
-    import './js/recipes.js?v=39';
+  <script>
     // =============================================
-    // RECIPE DETAIL PAGE CONTROLLER
+    // RECIPE DETAIL PAGE CONTROLLER (resiliente mesmo se gstatic.com falhar no preview)
     // =============================================
+    function safeIsFavorite(id) {
+      if (typeof window.isFavorite === 'function') return window.isFavorite(id);
+      try { return (JSON.parse(localStorage.getItem('receitas_isa_favorites')) || []).includes(id); } catch { return false; }
+    }
+    function safeCuisineMeta(c) {
+      if (typeof window.getCuisineMeta === 'function') return window.getCuisineMeta(c);
+      return { emoji: '🍽️', color: '#ffbf00' };
+    }
+    function safeDifficultyClass(d) {
+      if (typeof window.getDifficultyClass === 'function') return window.getDifficultyClass(d);
+      return 'medium';
+    }
 
     function getRecipeIdFromURL() {
       const params = new URLSearchParams(window.location.search);
@@ -529,9 +547,9 @@
       globalRecipe = recipe;
       currentServings = 1; // Default to 1 recipe multiplier
 
-      const fav = isFavorite(recipe.id);
-      const meta = getCuisineMeta(recipe.cuisine);
-      const diffClass = getDifficultyClass(recipe.difficulty);
+      const fav = safeIsFavorite(recipe.id);
+      const meta = safeCuisineMeta(recipe.cuisine);
+      const diffClass = safeDifficultyClass(recipe.difficulty);
 
       // Update meta
       document.title = `${recipe.title} — Receitas da Isa`;
@@ -727,11 +745,71 @@
                       }
                     });
 
+                    const extractStepTimerSeconds = (text) => {
+                      const str = String(text || '');
+                      // 1. MM:SS (ex: 4:30)
+                      const mmss = str.match(/\b(\d{1,3}):([0-5]\d)\b/);
+                      if (mmss) {
+                        return parseInt(mmss[1], 10) * 60 + parseInt(mmss[2], 10);
+                      }
+                      // 2. XhY / X horas e Y minutos
+                      const hm = str.match(/\b(\d+(?:[.,]\d+)?)\s*(?:h|horas?)\s*(?:e\s*)?(\d+)\s*(?:m|min|mins|minutos?)?\b/i);
+                      if (hm) {
+                        return Math.round(parseFloat(hm[1].replace(',', '.')) * 3600) + parseInt(hm[2], 10) * 60;
+                      }
+                      // 3. X minutos e Y segundos
+                      const ms = str.match(/\b(\d+)\s*(?:m|min|mins|minutos?)\s*e\s*(\d+)\s*(?:s|seg|segs|segundos?)\b/i);
+                      if (ms) {
+                        return parseInt(ms[1], 10) * 60 + parseInt(ms[2], 10);
+                      }
+                      // 4. X horas
+                      const hr = str.match(/\b(\d+(?:[.,]\d+)?)\s*(?:horas?|h)\b/i);
+                      if (hr) {
+                        return Math.round(parseFloat(hr[1].replace(',', '.')) * 3600);
+                      }
+                      // 5. X minutos / min
+                      const min = str.match(/\b(\d+(?:[.,]\d+)?)\s*(?:minutos?|mins?|min)\b/i);
+                      if (min) {
+                        return Math.round(parseFloat(min[1].replace(',', '.')) * 60);
+                      }
+                      // 6. X segundos / seg
+                      const sec = str.match(/\b(\d+)\s*(?:segundos?|segs?|seg)\b/i);
+                      if (sec) {
+                        return parseInt(sec[1], 10);
+                      }
+                      return 0;
+                    };
+
+                    const formatStepTimerBadge = (totalSec) => {
+                      const h = Math.floor(totalSec / 3600);
+                      const m = Math.floor((totalSec % 3600) / 60);
+                      const s = totalSec % 60;
+                      if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+                      return `${m}:${String(s).padStart(2, '0')}`;
+                    };
+
+                    const renderStepTimerBtn = (text, label) => {
+                      const secs = extractStepTimerSeconds(text);
+                      if (!secs || secs <= 0) return '';
+                      const safeLabel = String(label || '').replace(/'/g, "\\'");
+                      return `
+                        <button type="button" class="step-timer-btn" title="Abrir cronômetro (${formatStepTimerBadge(secs)})"
+                          onclick="event.stopPropagation(); openStepTimer(${secs}, '${safeLabel}')"
+                          style="margin-left:auto; flex-shrink:0; display:inline-flex; align-items:center; gap:6px; padding:7px 12px; border-radius:999px; border:1.5px solid #f5d87a; background:#fff6d9; color:#8a6a00; font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; transition:all 0.15s;"
+                          onmouseover="this.style.background='#ffbf00'; this.style.color='#14110d'; this.style.borderColor='#ffbf00';"
+                          onmouseout="this.style.background='#fff6d9'; this.style.color='#8a6a00'; this.style.borderColor='#f5d87a';">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+                          <span>${formatStepTimerBadge(secs)}</span>
+                        </button>
+                      `;
+                    };
+
                     return parsedSteps.map(group => {
                       const mainHtml = `
                         <div class="idv-step-item" onclick="this.classList.toggle('completed')" style="display:flex; align-items:center; gap:16px; background:#fff; border:2px solid #ece5d9; border-radius:22px; padding:18px 24px; cursor:pointer; transition:all 0.25s; box-shadow:0 2px 8px rgba(0,0,0,0.02); z-index:2; position:relative;">
                           <div class="step-num" style="width:40px; height:40px; border-radius:12px; background:#fff6d9; color:#8a6a00; font-size:16px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all 0.3s">${group.index}</div>
                           <p style="margin:0; font-size:17px; line-height:1.5; color:#14110d; font-weight:600; text-wrap:pretty; transition:all 0.3s">${group.main}</p>
+                          ${renderStepTimerBtn(group.main, `Etapa ${group.index}`)}
                         </div>
                       `;
 
@@ -745,6 +823,7 @@
                             <div class="idv-step-item sub-step" onclick="this.classList.toggle('completed')" style="flex:1; display:flex; align-items:center; gap:14px; background:#f7f4ee; border:1.5px solid #ece5d9; border-radius:18px; padding:14px 20px; cursor:pointer; transition:all 0.25s; box-shadow:0 2px 6px rgba(0,0,0,0.01);">
                               <div class="step-num" style="width:32px; height:32px; border-radius:10px; background:#fff; border:1.5px solid #ece5d9; color:#8a6a00; font-size:14px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0;">${letter}</div>
                               <p style="margin:0; font-size:16px; line-height:1.5; color:#2b2620; font-weight:500; text-wrap:pretty;">${subText}</p>
+                              ${renderStepTimerBtn(subText, `Etapa ${group.index}${letter}`)}
                             </div>
                           </div>
                         `;
@@ -1021,8 +1100,28 @@
     }
 
 
+    async function loadRecipeResilient(id) {
+      // Aguarda rapidamente os módulos carregarem (até 800ms), mas não trava se o CDN do Firebase for bloqueado
+      for (let i = 0; i < 16 && typeof window.loadRecipe !== 'function'; i++) {
+        await new Promise(r => setTimeout(r, 50));
+      }
+      if (typeof window.initNavbar === 'function') window.initNavbar();
+      if (typeof window.loadRecipe === 'function') {
+        return await window.loadRecipe(id);
+      }
+      // Fallback direto ao JSON estático + localStorage
+      try {
+        const localRecipes = JSON.parse(localStorage.getItem('receitas_isa_user_recipes')) || [];
+        const localMatch = localRecipes.find(r => r.id === id || r.firestoreId === id);
+        if (localMatch) return localMatch;
+      } catch (e) {}
+      const res = await fetch(`data/recipes/${encodeURIComponent(id)}.json?v=` + Date.now());
+      if (!res.ok) throw new Error('Receita não encontrada');
+      return await res.json();
+    }
+
     async function init() {
-      initNavbar();
+      if (typeof window.initNavbar === 'function') window.initNavbar();
       const id = getRecipeIdFromURL();
       if (!id) {
         document.getElementById('recipe-main').innerHTML = `
@@ -1034,7 +1133,7 @@
         return;
       }
       try {
-        const recipe = await loadRecipe(id);
+        const recipe = await loadRecipeResilient(id);
         window.__currentLoadedRecipe = recipe;
         renderRecipePage(recipe);
         if (window.recordRecipeView) {
@@ -1077,6 +1176,207 @@
     window.handleDetailFav = handleDetailFav;
     window.handleDetailDelete = handleDetailDelete;
     window.handleAddPlanner = handleAddPlanner;
+  </script>
+
+  <!-- POPUP MÓVEL DO CRONÔMETRO DE ETAPA -->
+  <div id="step-timer-popup" style="display:none; position:fixed; right:20px; bottom:20px; width:310px; background:#fff; border:2px solid #ece5d9; border-radius:24px; box-shadow:0 20px 60px rgba(20,17,13,0.22); z-index:9998; overflow:hidden; font-family:inherit;">
+    <div id="step-timer-drag-handle" style="padding:12px 16px; background:#faf7f2; border-bottom:1.5px solid #ece5d9; display:flex; align-items:center; justify-content:space-between; cursor:grab; touch-action:none; user-select:none;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span style="font-size:15px;">⏱️</span>
+        <span id="step-timer-title" style="font-size:13px; font-weight:800; color:#14110d;">Cronômetro</span>
+        <span style="font-size:11px; font-weight:600; color:#a39a8c;">(arraste)</span>
+      </div>
+      <button type="button" onclick="closeStepTimer()" title="Fechar" style="width:28px; height:28px; border-radius:50%; border:none; background:#f0ebe3; color:#14110d; font-size:14px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center;">✕</button>
+    </div>
+
+    <div style="padding:16px; display:flex; flex-direction:column; gap:12px;">
+      <div id="step-timer-display" style="font-family:'JetBrains Mono', ui-monospace, monospace; font-size:44px; font-weight:800; letter-spacing:-0.03em; color:#14110d; text-align:center; background:#f7f4ee; border:2px solid #ece5d9; border-radius:16px; padding:12px; line-height:1;">00:00</div>
+
+      <div style="display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px;">
+        <button type="button" onclick="adjustStepTimer(-60)" style="padding:7px 4px; border-radius:999px; border:1.5px solid #ece5d9; background:#fff; color:#6b6459; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;">-1m</button>
+        <button type="button" onclick="adjustStepTimer(-10)" style="padding:7px 4px; border-radius:999px; border:1.5px solid #ece5d9; background:#fff; color:#6b6459; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;">-10s</button>
+        <button type="button" onclick="adjustStepTimer(10)" style="padding:7px 4px; border-radius:999px; border:1.5px solid #ece5d9; background:#fff; color:#14110d; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;">+10s</button>
+        <button type="button" onclick="adjustStepTimer(60)" style="padding:7px 4px; border-radius:999px; border:1.5px solid #ece5d9; background:#fff; color:#14110d; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;">+1m</button>
+      </div>
+
+      <div style="display:flex; gap:8px;">
+        <button type="button" id="step-timer-toggle-btn" onclick="toggleStepTimer()" style="flex:1; background:#ffbf00; color:#14110d; border:none; border-radius:999px; padding:11px 14px; font-family:inherit; font-size:14px; font-weight:800; cursor:pointer;">▶ Iniciar</button>
+        <button type="button" id="step-timer-reset-btn" onclick="resetStepTimer()" style="background:#f7f4ee; color:#14110d; border:1.5px solid #ece5d9; border-radius:999px; padding:11px 14px; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer;">↺ Reiniciar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      let stepTimerInitialSeconds = 0;
+      let stepTimerSeconds = 0;
+      let stepTimerInterval = null;
+
+      function formatClock(totalSec) {
+        const s = Math.max(0, Math.floor(totalSec));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const sec = s % 60;
+        if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+        return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+      }
+
+      function renderStepTimer() {
+        const display = document.getElementById('step-timer-display');
+        if (display) display.textContent = formatClock(stepTimerSeconds);
+      }
+
+      function stopStepTimerInterval() {
+        if (stepTimerInterval) {
+          clearInterval(stepTimerInterval);
+          stepTimerInterval = null;
+        }
+        const btn = document.getElementById('step-timer-toggle-btn');
+        if (btn) btn.textContent = '▶ Iniciar';
+      }
+
+      function playStepBeep() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          [0, 0.25, 0.5].forEach(delay => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.15, ctx.currentTime + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.2);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + delay);
+            osc.stop(ctx.currentTime + delay + 0.2);
+          });
+        } catch (e) {}
+      }
+
+      window.openStepTimer = function(seconds, label) {
+        stopStepTimerInterval();
+        stepTimerInitialSeconds = Math.max(1, parseInt(seconds, 10) || 60);
+        stepTimerSeconds = stepTimerInitialSeconds;
+        const titleEl = document.getElementById('step-timer-title');
+        if (titleEl) titleEl.textContent = label ? `Cronômetro • ${label}` : 'Cronômetro';
+        const display = document.getElementById('step-timer-display');
+        if (display) {
+          display.style.background = '#f7f4ee';
+          display.style.borderColor = '#ece5d9';
+          display.style.color = '#14110d';
+        }
+        renderStepTimer();
+        const popup = document.getElementById('step-timer-popup');
+        if (popup) popup.style.display = 'block';
+      };
+
+      window.closeStepTimer = function() {
+        stopStepTimerInterval();
+        const popup = document.getElementById('step-timer-popup');
+        if (popup) popup.style.display = 'none';
+      };
+
+      window.toggleStepTimer = function() {
+        if (stepTimerInterval) {
+          stopStepTimerInterval();
+          return;
+        }
+        if (stepTimerSeconds <= 0) return;
+        const display = document.getElementById('step-timer-display');
+        if (display) {
+          display.style.background = '#f7f4ee';
+          display.style.borderColor = '#ece5d9';
+          display.style.color = '#14110d';
+        }
+        const btn = document.getElementById('step-timer-toggle-btn');
+        if (btn) btn.textContent = '⏸ Pausar';
+        stepTimerInterval = setInterval(() => {
+          stepTimerSeconds -= 1;
+          if (stepTimerSeconds <= 0) {
+            stepTimerSeconds = 0;
+            stopStepTimerInterval();
+            if (display) {
+              display.style.background = '#fff6d9';
+              display.style.borderColor = '#ffbf00';
+              display.style.color = '#8a6a00';
+            }
+            playStepBeep();
+            if (typeof window.showToast === 'function') {
+              window.showToast('⏰ Tempo da etapa esgotado!', 6000);
+            }
+          }
+          renderStepTimer();
+        }, 1000);
+      };
+
+      window.resetStepTimer = function() {
+        stopStepTimerInterval();
+        stepTimerSeconds = stepTimerInitialSeconds;
+        const display = document.getElementById('step-timer-display');
+        if (display) {
+          display.style.background = '#f7f4ee';
+          display.style.borderColor = '#ece5d9';
+          display.style.color = '#14110d';
+        }
+        renderStepTimer();
+      };
+
+      window.adjustStepTimer = function(delta) {
+        stepTimerSeconds = Math.max(0, stepTimerSeconds + delta);
+        if (!stepTimerInterval && stepTimerSeconds > 0) {
+          const display = document.getElementById('step-timer-display');
+          if (display) {
+            display.style.background = '#f7f4ee';
+            display.style.borderColor = '#ece5d9';
+            display.style.color = '#14110d';
+          }
+        }
+        renderStepTimer();
+      };
+
+      // Arrastar o pop-up (mouse e toque via Pointer Events)
+      const popup = document.getElementById('step-timer-popup');
+      const handle = document.getElementById('step-timer-drag-handle');
+      if (popup && handle) {
+        let dragging = false;
+        let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+        handle.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button')) return;
+          dragging = true;
+          handle.style.cursor = 'grabbing';
+          const rect = popup.getBoundingClientRect();
+          popup.style.left = rect.left + 'px';
+          popup.style.top = rect.top + 'px';
+          popup.style.right = 'auto';
+          popup.style.bottom = 'auto';
+          startX = e.clientX;
+          startY = e.clientY;
+          origLeft = rect.left;
+          origTop = rect.top;
+          handle.setPointerCapture(e.pointerId);
+        });
+
+        handle.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const maxLeft = window.innerWidth - popup.offsetWidth - 8;
+          const maxTop = window.innerHeight - popup.offsetHeight - 8;
+          const nextLeft = Math.max(8, Math.min(maxLeft, origLeft + (e.clientX - startX)));
+          const nextTop = Math.max(8, Math.min(maxTop, origTop + (e.clientY - startY)));
+          popup.style.left = nextLeft + 'px';
+          popup.style.top = nextTop + 'px';
+        });
+
+        const endDrag = () => {
+          dragging = false;
+          handle.style.cursor = 'grab';
+        };
+        handle.addEventListener('pointerup', endDrag);
+        handle.addEventListener('pointercancel', endDrag);
+      }
+    })();
   </script>
   <script type="module" src="js/share.js?v=7"></script>
   <script src="js/quick-search.js"></script>
